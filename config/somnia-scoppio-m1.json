@@ -1,0 +1,39 @@
+{
+  "id": "somnia.scoppio.m1",
+  "version": 1,
+  "seed": 104,
+  "field": [360, 640],
+  "radius": 22,
+  "grabRadius": 24,
+  "restRadius": 27,
+  "holdMs": 400,
+  "dragSlop": 8,
+  "fullPull": 68,
+  "minPull": 12,
+  "speedMin": 410,
+  "speedMax": 900,
+  "flightMs": 1500,
+  "wallBounces": 1,
+  "stepMs": 160,
+  "restMs": 4500,
+  "popRadius": 100,
+  "restoreMs": 850,
+  "maxGroups": 3,
+  "rings": {
+    "A": [[55, 435], [130, 435], [130, 510], [55, 510]],
+    "B": [[230, 271], [305, 271], [305, 346], [230, 346]],
+    "C": [[55, 116], [130, 116], [130, 191], [55, 191]]
+  },
+  "ringMeta": {
+    "A": { "name": "Marea", "material": "liquid-meniscus", "color": "#2ED5FF", "rimColor": "#E3FAFF", "timbre": "marea" },
+    "B": { "name": "Luce", "material": "liquid-pearl", "color": "#F5D76E", "rimColor": "#FFF9DB", "timbre": "luce" },
+    "C": { "name": "Ricordo", "material": "gel-squash", "color": "#FF9F43", "rimColor": "#FFF0D6", "timbre": "ricordo", "commaIndex": 2 }
+  },
+  "singles": [[65, 306], [169, 375], [294, 483], [250, 132], [193, 551], [175, 226]],
+  "goals": [1, 2, 3],
+  "drift": 0,
+  "variants": {
+    "prima": { "S1": [255, 557], "S5": [306, 167] },
+    "incrocio": {}
+  }
+}

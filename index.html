@@ -37,7 +37,8 @@
     </div>
 
     <nav class="cn-mode-switch" aria-label="Modalità">
-      <button type="button" class="cn-mode-btn is-active" data-mode="dock" id="btn-mode-dock">Santuario</button>
+      <button type="button" class="cn-mode-btn is-active" data-mode="m1" id="btn-mode-m1">Scoppio &middot; M1</button>
+      <button type="button" class="cn-mode-btn" data-mode="dock" id="btn-mode-dock">Santuario</button>
       <button type="button" class="cn-mode-btn" data-mode="arena" id="btn-mode-arena">Arena Onirica</button>
     </nav>
 
@@ -54,14 +55,48 @@
 
   <main class="cn-main">
     <div class="cn-subbar">
-      <div class="cn-family-tabs" id="dock-family-wrap" role="tablist" aria-label="Archetipi onirici">
+      <!-- SOMNIA M1 ("Scoppio") minimal single-row HUD: 3 crescents + Pause, Variant, Restart, Preferences -->
+      <div class="m1-hud is-visible" id="m1-hud" aria-label="Scoppio M1">
+        <div class="m1-crescents" id="m1-crescents" role="status" aria-label="Tre lune di catena">
+          <span class="m1-crescent" id="m1-crescent-0" title="I · Scopri">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.4 3.6A8.8 8.8 0 1 0 20.4 17.5A7.1 7.1 0 1 1 15.4 3.6Z" /></svg>
+          </span>
+          <span class="m1-crescent" id="m1-crescent-1" title="II · Passa">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.4 3.6A8.8 8.8 0 1 0 20.4 17.5A7.1 7.1 0 1 1 15.4 3.6Z" /></svg>
+          </span>
+          <span class="m1-crescent" id="m1-crescent-2" title="III · Chiudi">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.4 3.6A8.8 8.8 0 1 0 20.4 17.5A7.1 7.1 0 1 1 15.4 3.6Z" /></svg>
+          </span>
+        </div>
+
+        <div class="m1-actions">
+          <div class="m1-variant-switch" role="group" aria-label="Variante scena">
+            <button type="button" class="m1-var-btn is-active" data-m1-variant="prima" id="m1-var-prima">Prima</button>
+            <button type="button" class="m1-var-btn" data-m1-variant="incrocio" id="m1-var-incrocio">Incrocio</button>
+          </div>
+          <button type="button" class="cn-pill-action" id="m1-pause">Pausa</button>
+          <button type="button" class="cn-pill-action" id="m1-restart">Ricomincia</button>
+          <div class="m1-prefs-wrap">
+            <button type="button" class="cn-pill-action" id="m1-prefs-btn" aria-expanded="false" aria-controls="m1-prefs-popover" title="Opzioni di accessibilità">&#9881;</button>
+            <div class="m1-prefs-popover" id="m1-prefs-popover" role="dialog" aria-label="Preferenze Scoppio M1">
+              <div class="m1-prefs-title">Preferenze</div>
+              <label class="m1-pref-row"><span>Mira a 2 tocchi</span><input type="checkbox" id="m1-pref-twotap" /></label>
+              <label class="m1-pref-row"><span>Timer disteso</span><input type="checkbox" id="m1-pref-relaxed" /></label>
+              <label class="m1-pref-row"><span>Moto ridotto</span><input type="checkbox" id="m1-pref-reduced" /></label>
+              <label class="m1-pref-row"><span>Vibrazione</span><input type="checkbox" id="m1-pref-haptics" checked /></label>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="cn-family-tabs" id="dock-family-wrap" role="tablist" aria-label="Archetipi onirici" style="display:none">
         <button type="button" class="cn-family-tab is-active" data-family="lucid" role="tab">Sogno Lucido (5)</button>
         <button type="button" class="cn-family-tab" data-family="subconscious" role="tab">Subconscio (5)</button>
         <button type="button" class="cn-family-tab" data-family="paradox" role="tab">Paradosso (4)</button>
         <button type="button" class="cn-family-tab" data-family="all" role="tab">Tutte le 14</button>
       </div>
 
-      <div class="cn-gesture-hint" id="dock-hint">
+      <div class="cn-gesture-hint" id="dock-hint" style="display:none">
         <span><strong>Tap</strong>: tocco lucido</span>
         <span><strong>Hold &ge; 400ms</strong>: anello oro &amp; Turbo Pop</span>
       </div>
@@ -104,6 +139,14 @@
 
     <div class="cn-stage-wrap">
       <canvas id="bubble-stage" aria-label="Palco interattivo SOMNIA"></canvas>
+    </div>
+
+    <div class="m1-quiet-bar" id="m1-quiet-bar" aria-live="polite">
+      <span class="m1-quiet-label">Cielo limpido</span>
+      <div class="m1-quiet-actions">
+        <button type="button" class="cn-pill-action" id="m1-quiet-replay">Rigioca Prima</button>
+        <button type="button" class="cn-pill-action m1-pill-gold" id="m1-quiet-switch">Passa a Incrocio</button>
+      </div>
     </div>
 
     <div class="cn-hold-ring" id="hold-ring-overlay" aria-hidden="true">

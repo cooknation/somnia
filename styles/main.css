@@ -444,9 +444,214 @@ body::before {
 .at-toast { position: absolute; left: 14px; right: 14px; bottom: 58px; padding: 8px 12px; border-radius: 10px; background: rgba(212, 175, 55, 0.94); color: #0F1218; font-size: 0.75rem; font-weight: 700; text-align: center; opacity: 0; transform: translateY(8px); pointer-events: none; transition: opacity 0.2s ease, transform 0.2s ease; }
 .at-toast.is-visible { opacity: 1; transform: translateY(0); }
 
+/* ==========================================================================
+   SOMNIA M1 ("Scoppio") — Serene Minimal HUD, 3 Crescents & Quiet Sky Bar
+   ========================================================================== */
+
+body.is-m1-mode .cn-footer-bar {
+  display: none;
+}
+
+body.is-m1-mode .cn-stage-wrap {
+  min-height: 0;
+  flex: 1 1 auto;
+}
+
+body.is-m1-mode #bubble-stage {
+  touch-action: none;
+}
+
+.m1-hud {
+  display: none;
+  width: 100%;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.m1-hud.is-visible {
+  display: flex;
+}
+
+.m1-crescents {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  padding: 5px 14px;
+  border-radius: 999px;
+  background: rgba(8, 12, 22, 0.72);
+  border: 1px solid rgba(180, 206, 240, 0.14);
+}
+
+.m1-crescent {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  transition: transform 0.25s ease, filter 0.25s ease;
+}
+
+.m1-crescent svg {
+  width: 18px;
+  height: 18px;
+  overflow: visible;
+}
+
+.m1-crescent path {
+  fill: transparent;
+  stroke: rgba(196, 214, 240, 0.42);
+  stroke-width: 1.5;
+  transition: fill 0.3s ease, stroke 0.3s ease;
+}
+
+/* Reached in a previous attempt: crisp luminous outline */
+.m1-crescent.is-best path {
+  fill: rgba(245, 225, 153, 0.18);
+  stroke: #F5E199;
+}
+
+/* Reached in current active chain (or all 3 completed): luminous solid lunar gold */
+.m1-crescent.is-filled {
+  transform: scale(1.1);
+  filter: drop-shadow(0 0 8px rgba(245, 225, 153, 0.55));
+}
+
+.m1-crescent.is-filled path {
+  fill: #F5E199;
+  stroke: #FFF9DB;
+}
+
+.m1-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.m1-variant-switch {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px;
+  border-radius: 999px;
+  background: rgba(8, 12, 22, 0.78);
+  border: 1px solid rgba(180, 206, 240, 0.16);
+  gap: 2px;
+}
+
+.m1-var-btn {
+  appearance: none;
+  border: none;
+  background: transparent;
+  color: var(--cn-text-muted);
+  font-family: inherit;
+  font-size: 0.74rem;
+  font-weight: 600;
+  padding: 5px 12px;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: background 0.2s ease, color 0.2s ease;
+}
+
+.m1-var-btn:hover { color: var(--cn-text); }
+.m1-var-btn.is-active {
+  background: rgba(212, 175, 55, 0.22);
+  color: var(--cn-gold-light);
+}
+
+.m1-prefs-wrap {
+  position: relative;
+}
+
+.m1-prefs-popover {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  width: 224px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: rgba(11, 15, 26, 0.96);
+  border: 1px solid rgba(212, 175, 55, 0.34);
+  box-shadow: 0 18px 42px rgba(0, 0, 0, 0.72);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  display: none;
+  flex-direction: column;
+  gap: 8px;
+  z-index: 60;
+}
+
+.m1-prefs-popover.is-open {
+  display: flex;
+}
+
+.m1-prefs-title {
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--cn-gold-light);
+  margin-bottom: 2px;
+}
+
+.m1-pref-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 0.78rem;
+  color: var(--cn-text);
+  cursor: pointer;
+}
+
+.m1-pref-row input {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--cn-gold);
+  cursor: pointer;
+}
+
+.m1-quiet-bar {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  padding: 8px 18px 12px;
+  z-index: 15;
+  flex-wrap: wrap;
+}
+
+.m1-quiet-bar.is-visible {
+  display: flex;
+}
+
+.m1-quiet-label {
+  font-family: var(--cn-font-serif);
+  font-size: 0.98rem;
+  letter-spacing: 0.08em;
+  color: var(--cn-gold-light);
+}
+
+.m1-quiet-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.m1-pill-gold {
+  border-color: rgba(212, 175, 55, 0.55) !important;
+  background: rgba(212, 175, 55, 0.16) !important;
+  color: var(--cn-gold-light) !important;
+}
+
 @media (max-width: 720px) {
-  .cn-header { padding: 12px 14px; }
-  .cn-brand-name { font-size: 1.15rem; }
-  .cn-subbar { padding: 10px 14px 4px; }
+  .cn-header { padding: 10px 12px; gap: 8px; }
+  .cn-logo-mark { width: 32px; height: 32px; }
+  .cn-brand-name { font-size: 1.05rem; }
+  .cn-brand-sub { display: none; }
+  .cn-mode-btn { padding: 6px 12px; font-size: 0.74rem; }
+  .cn-subbar { padding: 8px 12px 4px; }
   .cn-footer-bar { padding: 10px 14px 18px; }
+  body.is-m1-mode { height: 100dvh; overflow: hidden; }
 }

@@ -1,5 +1,10 @@
 /**
- * SOMNIA — Lucid Sphere Lab Entry Point (No external brand, no chatbot)
+ * SOMNIA — Entry Point
+ * Hosts:
+ * - Scoppio · M1 (V4 playable tactile prototype — default first screen!)
+ * - Santuario (14-sphere tactile dock portal)
+ * - Arena Onirica (4 dream scenarios)
+ * - Atelier Onirico (live lab customization studio, preserved 100%)
  */
 
 import { TactileAudioEngine } from './audio-engine.js';
@@ -7,10 +12,21 @@ import { ParticleEngine } from './particle-engine.js';
 import { StageEngine, SPHERE_LORE } from './stage-engine.js';
 import { AtelierStudio } from './atelier-studio.js';
 import { getContentMeta } from './content-renderer.js';
+import { M1StageController } from './m1-stage.js';
+
+async function loadJsonWithFallback(url, globalKey) {
+  if (typeof window !== 'undefined' && window[globalKey]) {
+    return structuredClone(window[globalKey]);
+  }
+  const res = await fetch(url);
+  return res.json();
+}
 
 async function bootstrap() {
-  const res = await fetch('./config/somnia-spheres.json');
-  const config = await res.json();
+  const [config, m1SceneConfig] = await Promise.all([
+    loadJsonWithFallback('./config/somnia-spheres.json', '__SOMNIA_SPHERES_CONFIG__'),
+    loadJsonWithFallback('./config/somnia-scoppio-m1.json', '__SOMNIA_M1_CONFIG__')
+  ]);
 
   const audio = new TactileAudioEngine();
   const particles = new ParticleEngine();
@@ -22,11 +38,31 @@ async function bootstrap() {
   const dockHint = document.getElementById('dock-hint');
   const familyTabs = document.querySelectorAll('[data-family]');
   const arenaHud = document.getElementById('arena-hud');
+  const m1Hud = document.getElementById('m1-hud');
+  const m1QuietBar = document.getElementById('m1-quiet-bar');
+  const m1QuietReplay = document.getElementById('m1-quiet-replay');
+  const m1QuietSwitch = document.getElementById('m1-quiet-switch');
+  const m1VariantBtns = document.querySelectorAll('[data-m1-variant]');
+  const m1PauseBtn = document.getElementById('m1-pause');
+  const m1RestartBtn = document.getElementById('m1-restart');
+  const m1PrefsBtn = document.getElementById('m1-prefs-btn');
+  const m1PrefsPopover = document.getElementById('m1-prefs-popover');
+  const m1PrefTwoTap = document.getElementById('m1-pref-twotap');
+  const m1PrefRelaxed = document.getElementById('m1-pref-relaxed');
+  const m1PrefReduced = document.getElementById('m1-pref-reduced');
+  const m1PrefHaptics = document.getElementById('m1-pref-haptics');
+  const m1Crescents = [
+    document.getElementById('m1-crescent-0'),
+    document.getElementById('m1-crescent-1'),
+    document.getElementById('m1-crescent-2')
+  ];
+
   const portalCard = document.getElementById('portal-card');
   const quickSelector = document.getElementById('arena-quick-selector');
   const selectorStrip = document.getElementById('selector-strip');
   const muteBtn = document.getElementById('mute-toggle');
   const muteLabel = document.getElementById('mute-label');
+  const atelierToggleBtn = document.getElementById('btn-atelier');
 
   const hudScore = document.getElementById('hud-score');
   const hudCombo = document.getElementById('hud-combo');
@@ -44,8 +80,91 @@ async function bootstrap() {
   const portalDesc = document.getElementById('portal-desc');
   const portalSpecs = document.getElementById('portal-specs');
 
+  let activeTopMode = 'm1'; // Default first screen: immediately playable Scoppio · M1!
   let stage = null;
+  let m1Stage = null;
   let atelier = null;
+
+  function renderM1Ui(state) {
+    if (!state) return;
+
+    if (m1Hud) {
+      m1Hud.dataset.state = state.state;
+      m1Hud.dataset.variant = state.variant;
+      m1Hud.dataset.memoryCount = String(state.memoryCount);
+      m1Hud.dataset.entityCount = String(state.metrics?.entityCount ?? 18);
+      m1Hud.dataset.quietSky = String(state.quietSkyUnlocked);
+      m1Hud.dataset.restId = m1Stage?.sim?.restEntityId || '';
+    }
+
+    // Update 3 lunar crescents: outline = best attempt, filled = active chain (or all 3 complete)
+    const allComplete = state.goalsCompleted.every(Boolean);
+    m1Crescents.forEach((el, idx) => {
+      if (!el) return;
+      const isFilled = allComplete || state.activeChainCount > idx;
+      const isBest = !isFilled && Boolean(state.goalsCompleted[idx]);
+      el.classList.toggle('is-filled', isFilled);
+      el.classList.toggle('is-best', isBest);
+    });
+
+    m1VariantBtns.forEach((btn) => {
+      btn.classList.toggle('is-active', btn.dataset.m1Variant === state.variant);
+    });
+
+    if (m1PauseBtn) {
+      m1PauseBtn.classList.toggle('is-active', state.paused);
+      m1PauseBtn.textContent = state.paused ? 'Riprendi' : 'Pausa';
+    }
+
+    if (m1QuietBar) {
+      const showQuiet = activeTopMode === 'm1' && state.quietSkyUnlocked;
+      m1QuietBar.classList.toggle('is-visible', showQuiet);
+      if (m1QuietReplay) {
+        m1QuietReplay.textContent = state.variant === 'prima' ? 'Rigioca Prima' : 'Torna a Prima';
+      }
+      if (m1QuietSwitch) {
+        m1QuietSwitch.textContent = state.variant === 'prima' ? 'Passa a Incrocio' : 'Rigioca Incrocio';
+      }
+    }
+
+    if (m1PrefTwoTap) m1PrefTwoTap.checked = Boolean(state.prefs.twoTapMode);
+    if (m1PrefRelaxed) m1PrefRelaxed.checked = Boolean(state.prefs.relaxedTimer);
+    if (m1PrefReduced) m1PrefReduced.checked = Boolean(state.prefs.reducedMotion);
+    if (m1PrefHaptics) m1PrefHaptics.checked = Boolean(state.prefs.hapticsEnabled);
+  }
+
+  function applyTopMode(mode) {
+    activeTopMode = mode;
+    const isM1 = mode === 'm1';
+    const isArena = mode === 'arena';
+    const isDock = mode === 'dock';
+
+    document.body.classList.toggle('is-m1-mode', isM1);
+    modeBtns.forEach(b => b.classList.toggle('is-active', b.dataset.mode === mode));
+
+    if (m1Hud) m1Hud.classList.toggle('is-visible', isM1);
+    if (familyTabsWrap) familyTabsWrap.style.display = isDock ? 'flex' : 'none';
+    if (dockHint) dockHint.style.display = isDock ? 'flex' : 'none';
+    if (arenaHud) arenaHud.classList.toggle('is-visible', isArena);
+    if (portalCard) portalCard.style.display = isDock ? 'flex' : 'none';
+    if (quickSelector) quickSelector.classList.toggle('is-visible', isArena);
+
+    if (isM1) {
+      atelier?.close?.();
+      m1PrefsPopover?.classList.remove('is-open');
+      stage?.setSuspended(true);
+      if (holdRingEl) holdRingEl.classList.remove('is-visible');
+      m1Stage?.activate();
+      renderM1Ui(m1Stage?.getPublicState());
+    } else {
+      m1PrefsPopover?.classList.remove('is-open');
+      if (m1QuietBar) m1QuietBar.classList.remove('is-visible');
+      m1Stage?.deactivate();
+      stage?.setSuspended(false);
+      stage?.setMode(mode);
+      syncSelectorLocks();
+    }
+  }
 
   function renderQuestBanner({ scenarioId, arena, chronoActive }) {
     if (!questBanner) return;
@@ -127,7 +246,7 @@ async function bootstrap() {
       btn.type = 'button';
       btn.className = 'cn-bubble-chip';
       btn.dataset.bubbleId = spec.id;
-      btn.title = `Click: lancia "${spec.label}" • Doppio click: blocca solo questa sfera`;
+      btn.title = `Click: lancia "${spec.label}" • Doppio click: blocca solo quella sfera`;
 
       const orb = document.createElement('span');
       orb.className = 'cn-chip-orb';
@@ -158,6 +277,7 @@ async function bootstrap() {
     });
   }
 
+  // Instantiate existing SOMNIA Lab engine (preserved intact!)
   stage = new StageEngine({
     canvas,
     holdRingEl,
@@ -166,6 +286,7 @@ async function bootstrap() {
     particles,
     callbacks: {
       onModeChange(mode) {
+        if (activeTopMode === 'm1') return;
         modeBtns.forEach(b => b.classList.toggle('is-active', b.dataset.mode === mode));
         const isArena = mode === 'arena';
         familyTabsWrap.style.display = isArena ? 'none' : 'flex';
@@ -199,13 +320,89 @@ async function bootstrap() {
     }
   });
 
+  // Instantiate SOMNIA M1 ("Scoppio") controller
+  m1Stage = new M1StageController({
+    canvas,
+    sceneConfig: m1SceneConfig,
+    sharedAudio: audio,
+    callbacks: {
+      onStateChange: (state) => renderM1Ui(state)
+    }
+  });
+
+  // Respect OS prefers-reduced-motion automatically
+  if (typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches) {
+    m1Stage.setPreference('reducedMotion', true);
+  }
+
+  // Expose read-only diagnostic handle for verification & debugging
+  if (typeof window !== 'undefined') {
+    window.__SOMNIA_M1__ = m1Stage;
+  }
+
+  // Mode switching (Scoppio M1 / Santuario / Arena Onirica)
   modeBtns.forEach((btn) => {
     btn.addEventListener('click', () => {
       audio.playUIHover();
-      stage.setMode(btn.dataset.mode);
+      applyTopMode(btn.dataset.mode);
     });
   });
 
+  // Opening Atelier while in M1 switches cleanly into Santuario so lab sliders never alter M1 rules
+  atelierToggleBtn?.addEventListener('click', () => {
+    if (activeTopMode === 'm1') {
+      applyTopMode('dock');
+    }
+  }, { capture: true });
+
+  // M1 Controls
+  m1VariantBtns.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      audio.playUIHover();
+      m1Stage.setVariant(btn.dataset.m1Variant);
+    });
+  });
+
+  m1PauseBtn?.addEventListener('click', () => {
+    m1Stage.togglePause();
+  });
+
+  m1RestartBtn?.addEventListener('click', () => {
+    audio.playUIHover();
+    m1Stage.restart();
+  });
+
+  m1QuietReplay?.addEventListener('click', () => {
+    audio.playUIHover();
+    m1Stage.setVariant('prima');
+  });
+
+  m1QuietSwitch?.addEventListener('click', () => {
+    audio.playUIHover();
+    m1Stage.setVariant('incrocio');
+  });
+
+  // M1 Accessibility Preferences Popover
+  m1PrefsBtn?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    const isOpen = m1PrefsPopover.classList.toggle('is-open');
+    m1PrefsBtn.setAttribute('aria-expanded', String(isOpen));
+  });
+
+  document.addEventListener('click', (e) => {
+    if (!m1PrefsPopover?.classList.contains('is-open')) return;
+    if (!m1PrefsPopover.contains(e.target) && e.target !== m1PrefsBtn) {
+      m1PrefsPopover.classList.remove('is-open');
+      m1PrefsBtn?.setAttribute('aria-expanded', 'false');
+    }
+  });
+
+  m1PrefTwoTap?.addEventListener('change', () => m1Stage.setPreference('twoTapMode', m1PrefTwoTap.checked));
+  m1PrefRelaxed?.addEventListener('change', () => m1Stage.setPreference('relaxedTimer', m1PrefRelaxed.checked));
+  m1PrefReduced?.addEventListener('change', () => m1Stage.setPreference('reducedMotion', m1PrefReduced.checked));
+  m1PrefHaptics?.addEventListener('change', () => m1Stage.setPreference('hapticsEnabled', m1PrefHaptics.checked));
+
+  // Existing Santuario & Arena controls (preserved 100%)
   familyTabs.forEach((tab) => {
     tab.addEventListener('click', () => {
       audio.playUIHover();
@@ -256,7 +453,7 @@ async function bootstrap() {
 
   atelier = new AtelierStudio({
     drawerEl: document.getElementById('atelier-drawer'),
-    toggleBtn: document.getElementById('btn-atelier'),
+    toggleBtn: atelierToggleBtn,
     closeBtn: document.getElementById('atelier-close'),
     stage,
     audio,
@@ -276,6 +473,9 @@ async function bootstrap() {
 
   buildQuickSelector();
   updatePortalCard(config.bubbles[0]);
+
+  // Launch directly into Scoppio · M1 (first screen immediately playable!)
+  applyTopMode('m1');
 }
 
 bootstrap();

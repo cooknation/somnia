@@ -143,11 +143,24 @@ export class StageEngine {
     this.width = 0;
     this.height = 0;
     this.dpr = Math.min(window.devicePixelRatio || 1, 2);
+    this.suspended = false;
 
     this._bindEvents();
     this.resize();
     this._rebuildDockBubbles();
     requestAnimationFrame((t) => this._loop(t));
+  }
+
+  setSuspended(suspended) {
+    this.suspended = Boolean(suspended);
+    if (this.suspended) {
+      if (this.heldBubble) this._cancelHold();
+      this.pointer.active = false;
+      this.canvas.style.cursor = 'default';
+    } else {
+      this.resize();
+      if (this.mode === 'dock') this._layoutDockBubbles();
+    }
   }
 
   getEffectiveTimeScale(now = performance.now()) {
@@ -259,9 +272,9 @@ export class StageEngine {
   }
 
   _bindEvents() {
-    window.addEventListener('resize', () => this.resize());
+    window.addEventListener('resize', () => { if (!this.suspended) this.resize(); });
     if (typeof ResizeObserver !== 'undefined') {
-      this._ro = new ResizeObserver(() => this.resize());
+      this._ro = new ResizeObserver(() => { if (!this.suspended) this.resize(); });
       this._ro.observe(this.canvas.parentElement);
     }
 
@@ -271,6 +284,7 @@ export class StageEngine {
     };
 
     this.canvas.addEventListener('pointermove', (e) => {
+      if (this.suspended) return;
       const pos = getPos(e);
       this.pointer.x = pos.x;
       this.pointer.y = pos.y;
@@ -288,12 +302,14 @@ export class StageEngine {
     });
 
     this.canvas.addEventListener('pointerleave', () => {
+      if (this.suspended) return;
       this.pointer.active = false;
       this.bubbles.forEach(b => { b.hovered = false; });
       if (this.heldBubble) this._cancelHold();
     });
 
     this.canvas.addEventListener('pointerdown', (e) => {
+      if (this.suspended) return;
       if (e.button !== 0 && e.pointerType === 'mouse') return;
       const pos = getPos(e);
       this.pointer.x = pos.x;
@@ -311,6 +327,7 @@ export class StageEngine {
     });
 
     this.canvas.addEventListener('pointerup', (e) => {
+      if (this.suspended) return;
       if (!this.heldBubble) return;
       const pos = getPos(e);
       this.pointer.x = pos.x;
@@ -318,7 +335,10 @@ export class StageEngine {
       this._releaseHold();
     });
 
-    this.canvas.addEventListener('pointercancel', () => this._cancelHold());
+    this.canvas.addEventListener('pointercancel', () => {
+      if (this.suspended) return;
+      this._cancelHold();
+    });
   }
 
   _hitTest(b, x, y) {
@@ -328,6 +348,7 @@ export class StageEngine {
   }
 
   resize() {
+    if (this.suspended) return;
     const rect = this.canvas.parentElement.getBoundingClientRect();
     this.width = Math.max(300, rect.width);
     this.height = Math.max(260, rect.height);
@@ -880,6 +901,7 @@ export class StageEngine {
 
   _loop(now) {
     requestAnimationFrame((t) => this._loop(t));
+    if (this.suspended) return;
     this._update(now);
     this._render(now);
   }
