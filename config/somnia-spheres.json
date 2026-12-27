@@ -1,0 +1,32 @@
+{
+  "universe": {
+    "name": "SOMNIA",
+    "subtitle": "Lucid Sphere Lab",
+    "theme": {
+      "bg": "#0F1218",
+      "gold": "#D4AF37",
+      "goldMuted": "#C5A059",
+      "holdThresholdMs": 400,
+      "holdMaxMs": 1200,
+      "respawnDelayMs": 650
+    }
+  },
+  "bubbles": [
+    { "id": "alba-glass", "family": "lucid", "label": "Alba", "color": "#FF5E62", "rimColor": "#FFD8D8", "material": "glass-bubble", "tapEffect": "glass-shards", "holdEffect": "gold-crack-shockwave", "soundProfile": "pop-crisp", "doublePop": false, "content": "none" },
+    { "id": "ricordo-amber", "family": "lucid", "label": "Ricordo", "color": "#FF9F43", "rimColor": "#FFF0D6", "material": "gel-squash", "tapEffect": "gel-droplets", "holdEffect": "triple-warm-rings", "soundProfile": "plop-warm", "doublePop": false, "content": "none" },
+    { "id": "marea-dew", "family": "lucid", "label": "Marea", "color": "#2ED5FF", "rimColor": "#E3FAFF", "material": "liquid-meniscus", "tapEffect": "dew-ripples", "holdEffect": "vortex-crown", "soundProfile": "bloop-aqua", "doublePop": false, "content": "none" },
+    { "id": "eco-amethyst", "family": "lucid", "label": "Eco", "color": "#A55EEA", "rimColor": "#F2E5FF", "material": "neon-opalescent", "tapEffect": "spiral-echo", "holdEffect": "orbit-starburst", "soundProfile": "synth-chime", "doublePop": false, "content": "none" },
+    { "id": "luce-pearl", "family": "lucid", "label": "Luce", "color": "#F5D76E", "rimColor": "#FFF9DB", "material": "liquid-pearl", "tapEffect": "gold-pollen", "holdEffect": "orbit-pull-pop", "soundProfile": "gold-bell", "doublePop": false, "content": "none" },
+
+    { "id": "brivido-heat", "family": "subconscious", "label": "Brivido", "color": "#E63946", "rimColor": "#FFC2C7", "material": "simmering-gel", "tapEffect": "heat-splash", "holdEffect": "thermal-stain", "soundProfile": "sizzle-pop", "doublePop": false, "content": "none" },
+    { "id": "quiete-frost", "family": "subconscious", "label": "Quiete", "color": "#2EC4B6", "rimColor": "#E0FFF9", "material": "frost-membrane", "tapEffect": "mist-pop", "holdEffect": "ice-prism-shatter", "soundProfile": "frost-snap", "doublePop": false, "content": "none" },
+    { "id": "nebbia-foam", "family": "subconscious", "label": "Nebbia", "color": "#C9B39B", "rimColor": "#F7EFE5", "material": "micro-foam", "tapEffect": "soft-puff", "holdEffect": "cloud-plop", "soundProfile": "foam-thump", "doublePop": false, "content": "none" },
+    { "id": "scintilla-zest", "family": "subconscious", "label": "Scintilla", "color": "#FFE66D", "rimColor": "#FFFDF0", "material": "zest-shell", "tapEffect": "citrus-spray", "holdEffect": "double-speed-ring", "soundProfile": "zest-ping", "doublePop": false, "content": "none" },
+    { "id": "abisso-deep", "family": "subconscious", "label": "Abisso", "color": "#3A3F5C", "rimColor": "#C4CCE8", "material": "dark-crema", "tapEffect": "deep-pop", "holdEffect": "amber-vortex", "soundProfile": "sub-drop-cinematic", "doublePop": false, "content": "none" },
+
+    { "id": "prisma-film", "family": "paradox", "label": "Prisma", "color": "rainbow", "rimColor": "#FFFFFF", "material": "iridescent-film", "tapEffect": "fan-spectrum", "holdEffect": "spindle-confetti", "soundProfile": "prism-sweep", "doublePop": false, "content": "none" },
+    { "id": "attrattore-mag", "family": "paradox", "label": "Attrattore", "color": "#4A90E2", "rimColor": "#D4AF37", "material": "magnetic-alloy", "tapEffect": "pull-repel", "holdEffect": "swarm-burst", "soundProfile": "mag-pulse", "doublePop": false, "content": "none" },
+    { "id": "crisalide-shell", "family": "paradox", "label": "Crisalide", "color": "#FF7EB6", "rimColor": "#FFFFFF", "material": "double-shell", "tapEffect": "outer-pop-only", "holdEffect": "sequential-double-pop", "soundProfile": "double-pop", "doublePop": true, "content": "none" },
+    { "id": "miraggio-ghost", "family": "paradox", "label": "Miraggio", "color": "#9B5DE5", "rimColor": "#2ED5FF", "material": "chromatic-ghost", "tapEffect": "blink-trail-pop", "holdEffect": "triple-echo-chain", "soundProfile": "glitch-blip", "doublePop": false, "content": "none" }
+  ]
+}

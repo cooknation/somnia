@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SOMNIA — Lucid Sphere Lab</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='29' fill='%230F1218' stroke='%23D4AF37' stroke-width='3.5'/%3E%3Cpath d='M36 16A16 16 0 1 0 46 42A12.5 12.5 0 1 1 36 16Z' fill='%23D4AF37'/%3E%3Ccircle cx='39' cy='26' r='5' fill='%23FFF4C2'/%3E%3C/svg%3E" />
+  <meta name="description" content="SOMNIA — Laboratorio interattivo di sfere oniriche 3D, fisica lucida, contenuti psicologici e sintesi armonica Web Audio API." />
+  <link rel="stylesheet" href="./styles/main.css" />
+</head>
+<body>
+  <header class="cn-header">
+    <div class="cn-brand">
+      <!-- SOMNIA Celestial Crescent & Lucid Sphere Emblem -->
+      <svg class="cn-logo-mark" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+        <defs>
+          <linearGradient id="somniaGold" x1="8" y1="6" x2="56" y2="58" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#FFF6CC" />
+            <stop offset="50%" stop-color="#D4AF37" />
+            <stop offset="100%" stop-color="#8A6818" />
+          </linearGradient>
+          <radialGradient id="somniaOrb" cx="35%" cy="32%" r="65%">
+            <stop offset="0%" stop-color="#FFFFFF" />
+            <stop offset="45%" stop-color="#A8ECFF" />
+            <stop offset="100%" stop-color="#D4AF37" />
+          </radialGradient>
+        </defs>
+        <circle cx="32" cy="32" r="29" stroke="url(#somniaGold)" stroke-width="1.8" fill="#131722" />
+        <circle cx="32" cy="32" r="23.5" stroke="rgba(212,175,55,0.22)" stroke-width="1" stroke-dasharray="3 4" />
+        <path d="M35.5 16.5C26.8 17.2 20 24.4 20 33.2C20 42.4 27.5 49.8 36.7 49.8C41.8 49.8 46.4 47.5 49.4 43.9C46.8 45.2 43.8 45.8 40.7 45.5C32.4 44.7 26.2 37.3 27 29C27.5 23.6 30.8 19 35.5 16.5Z" fill="url(#somniaGold)" />
+        <circle cx="39.5" cy="26.5" r="6.8" fill="url(#somniaOrb)" stroke="#FFF9DB" stroke-width="1.1" />
+      </svg>
+      <div class="cn-brand-text">
+        <h1 class="cn-brand-name">SOMNIA</h1>
+        <span class="cn-brand-sub">Lucid Sphere Lab</span>
+      </div>
+    </div>
+
+    <nav class="cn-mode-switch" aria-label="Modalità">
+      <button type="button" class="cn-mode-btn is-active" data-mode="dock" id="btn-mode-dock">Santuario</button>
+      <button type="button" class="cn-mode-btn" data-mode="arena" id="btn-mode-arena">Arena Onirica</button>
+    </nav>
+
+    <div class="cn-controls">
+      <button type="button" class="cn-icon-btn cn-atelier-btn" id="btn-atelier" aria-expanded="false" title="Apri Atelier Onirico">
+        <span>&#10022; Atelier</span>
+      </button>
+      <button type="button" class="cn-icon-btn" id="mute-toggle" aria-pressed="false" title="Attiva/Disattiva Synth Audio">
+        <span class="eq-bars" aria-hidden="true"><span></span><span></span><span></span></span>
+        <span id="mute-label">Audio On</span>
+      </button>
+    </div>
+  </header>
+
+  <main class="cn-main">
+    <div class="cn-subbar">
+      <div class="cn-family-tabs" id="dock-family-wrap" role="tablist" aria-label="Archetipi onirici">
+        <button type="button" class="cn-family-tab is-active" data-family="lucid" role="tab">Sogno Lucido (5)</button>
+        <button type="button" class="cn-family-tab" data-family="subconscious" role="tab">Subconscio (5)</button>
+        <button type="button" class="cn-family-tab" data-family="paradox" role="tab">Paradosso (4)</button>
+        <button type="button" class="cn-family-tab" data-family="all" role="tab">Tutte le 14</button>
+      </div>
+
+      <div class="cn-gesture-hint" id="dock-hint">
+        <span><strong>Tap</strong>: tocco lucido</span>
+        <span><strong>Hold &ge; 400ms</strong>: anello oro &amp; Turbo Pop</span>
+      </div>
+
+      <div class="cn-arena-hud" id="arena-hud">
+        <div class="cn-hud-metrics">
+          <div class="cn-metric">
+            <span class="cn-metric-label">Lucidit&agrave;</span>
+            <span class="cn-metric-value cn-metric-value--gold" id="hud-score">0</span>
+          </div>
+          <div class="cn-metric">
+            <span class="cn-metric-label">Combo</span>
+            <span class="cn-combo-badge" id="hud-combo">&times;1</span>
+          </div>
+          <div class="cn-metric">
+            <span class="cn-metric-label">Sfere</span>
+            <span class="cn-metric-value" id="hud-popped">0</span>
+          </div>
+          <div class="cn-metric">
+            <span class="cn-metric-label">Turbo</span>
+            <span class="cn-metric-value" id="hud-turbo">0</span>
+          </div>
+        </div>
+
+        <div class="cn-arena-actions">
+          <select id="arena-scenario-select" class="cn-scenario-select" title="Scenario Videogioco">
+            <option value="sandbox">Scenario: Sandbox Onirico</option>
+            <option value="memory-weaver">Scenario: Tessitore di Ricordi</option>
+            <option value="paradox-threshold">Scenario: Soglia del Paradosso</option>
+            <option value="firefly-sanctuary">Scenario: Santuario Lucciole</option>
+          </select>
+          <button type="button" class="cn-pill-action" id="arena-frenzy">Frenesia</button>
+          <button type="button" class="cn-pill-action" id="arena-pause">Pausa</button>
+          <button type="button" class="cn-pill-action" id="arena-reset">Azzera</button>
+        </div>
+
+        <div class="cn-quest-banner" id="arena-quest-banner" style="display:none"></div>
+      </div>
+    </div>
+
+    <div class="cn-stage-wrap">
+      <canvas id="bubble-stage" aria-label="Palco interattivo SOMNIA"></canvas>
+    </div>
+
+    <div class="cn-hold-ring" id="hold-ring-overlay" aria-hidden="true">
+      <span class="hold-ring-label">CARICA...</span>
+      <svg viewBox="0 0 100 100">
+        <defs>
+          <linearGradient id="cnGoldRingGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#FFF9DB" />
+            <stop offset="50%" stop-color="#D4AF37" />
+            <stop offset="100%" stop-color="#F5D76E" />
+          </linearGradient>
+        </defs>
+        <circle class="hold-ring-track" cx="50" cy="50" r="46" />
+        <circle class="hold-ring-progress" cx="50" cy="50" r="46" />
+        <circle class="hold-ring-tip" cx="50" cy="4" r="3.2" />
+      </svg>
+    </div>
+  </main>
+
+  <footer class="cn-footer-bar">
+    <section class="cn-portal-card" id="portal-card" aria-live="polite">
+      <div class="cn-portal-info">
+        <div class="cn-portal-swatch" id="portal-swatch"></div>
+        <div class="cn-portal-copy">
+          <div class="cn-portal-eyebrow" id="portal-eyebrow">SOGNO LUCIDO</div>
+          <h2 class="cn-portal-title" id="portal-title">Alba — Soglia del Risveglio</h2>
+          <p class="cn-portal-desc" id="portal-desc">Tocca o tieni premuta una sfera per scoprirne la materia, il suono e le reazioni oniriche.</p>
+        </div>
+      </div>
+      <div class="cn-portal-specs" id="portal-specs"></div>
+    </section>
+
+    <section class="cn-quick-selector" id="arena-quick-selector" aria-label="Selettore rapido sfere">
+      <div class="cn-selector-head">
+        <strong>Selettore Rapido 14 Sfere</strong>
+        <span>Click: lancia al centro &bull; Doppio click: blocca solo quella sfera</span>
+      </div>
+      <div class="cn-selector-strip" id="selector-strip"></div>
+    </section>
+  </footer>
+
+  <!-- Atelier Onirico — Slide-Over Customization Studio -->
+  <aside class="at-drawer" id="atelier-drawer" aria-label="Atelier Onirico">
+    <div class="at-head">
+      <div class="at-title-wrap">
+        <span class="at-title">&#10022; Atelier Onirico</span>
+        <span class="at-sub">Plasma sfere, simboli interni, fisica e synth in tempo reale</span>
+      </div>
+      <button type="button" class="at-close-btn" id="atelier-close" aria-label="Chiudi Atelier">&times;</button>
+    </div>
+
+    <div class="at-presets" aria-label="Atmosfere Preset">
+      <button type="button" class="at-preset-btn is-active" data-preset="lucid">Sogno Lucido</button>
+      <button type="button" class="at-preset-btn" data-preset="zen">Zen Zero-G</button>
+      <button type="button" class="at-preset-btn" data-preset="synapse">Sinapsi Domino</button>
+      <button type="button" class="at-preset-btn" data-preset="slowmo">Cristallo Slow-Mo</button>
+      <button type="button" class="at-preset-btn" data-preset="vortex">Vortice REM</button>
+    </div>
+
+    <div class="at-tabs" role="tablist">
+      <button type="button" class="at-tab is-active" data-at-tab="materia">Materia</button>
+      <button type="button" class="at-tab" data-at-tab="contenuti">Contenuti</button>
+      <button type="button" class="at-tab" data-at-tab="fisica">Fisica</button>
+      <button type="button" class="at-tab" data-at-tab="esplosioni">Esplosioni</button>
+      <button type="button" class="at-tab" data-at-tab="audio">Audio</button>
+    </div>
+
+    <div class="at-body">
+      <div class="at-pane is-active" data-at-pane="materia">
+        <div class="at-group">
+          <div class="at-group-title">Sfera Selezionata (Modifica Live)</div>
+          <select id="at-bubble-target" class="at-select"></select>
+          <div class="at-color-row">
+            <label class="at-row" style="flex:1">Corpo <input type="color" id="at-color" class="at-color-input" value="#FF5E62" /></label>
+            <label class="at-row" style="flex:1">Menisco <input type="color" id="at-rim-color" class="at-color-input" value="#FFD8D8" /></label>
+          </div>
+          <label class="at-check"><span>Iridescenza Prisma Dinamica</span><input type="checkbox" id="at-rainbow" /></label>
+          <div class="at-swatches">
+            <button type="button" class="at-swatch" data-swatch="#FF5E62" style="background:#FF5E62" title="Alba"></button>
+            <button type="button" class="at-swatch" data-swatch="#FF9F43" style="background:#FF9F43" title="Ambra"></button>
+            <button type="button" class="at-swatch" data-swatch="#F5D76E" style="background:#F5D76E" title="Oro Lunare"></button>
+            <button type="button" class="at-swatch" data-swatch="#2EC4B6" style="background:#2EC4B6" title="Quiete"></button>
+            <button type="button" class="at-swatch" data-swatch="#2ED5FF" style="background:#2ED5FF" title="Marea"></button>
+            <button type="button" class="at-swatch" data-swatch="#4A90E2" style="background:#4A90E2" title="Attrattore"></button>
+            <button type="button" class="at-swatch" data-swatch="#A55EEA" style="background:#A55EEA" title="Eco"></button>
+            <button type="button" class="at-swatch" data-swatch="#FF7EB6" style="background:#FF7EB6" title="Crisalide"></button>
+            <button type="button" class="at-swatch" data-swatch="#3A3F5C" style="background:#3A3F5C" title="Abisso"></button>
+            <button type="button" class="at-swatch" data-swatch="rainbow" style="background:conic-gradient(#FF5E62,#FF9F43,#FFE66D,#2EC4B6,#2ED5FF,#A55EEA,#FF5E62)" title="Prisma"></button>
+          </div>
+          <label class="at-row"><span>Materiale 3D</span></label>
+          <select id="at-material" class="at-select"></select>
+          <label class="at-check"><span>Crisalide (Doppio Guscio)</span><input type="checkbox" id="at-bubble-double" /></label>
+        </div>
+
+        <div class="at-group">
+          <div class="at-group-title">Ottica &amp; Superficie 3D</div>
+          <div class="at-row"><span>Dimensione Sfere</span><span class="at-val" id="at-scale-val">1.00&times;</span></div>
+          <input type="range" id="at-scale" class="at-range" min="0.65" max="1.55" step="0.05" value="1" />
+          <div class="at-row"><span>Spessore Menisco</span><span class="at-val" id="at-rim-val">1.00&times;</span></div>
+          <input type="range" id="at-rim" class="at-range" min="0.5" max="2.4" step="0.05" value="1" />
+          <div class="at-row"><span>Riflesso Mezzaluna</span><span class="at-val" id="at-gloss-val">100%</span></div>
+          <input type="range" id="at-gloss" class="at-range" min="0" max="1.6" step="0.05" value="1" />
+          <div class="at-row"><span>Densit&agrave; Ottica</span><span class="at-val" id="at-density-val">100%</span></div>
+          <input type="range" id="at-density" class="at-range" min="0.5" max="1.4" step="0.05" value="1" />
+        </div>
+
+        <div class="at-group">
+          <div class="at-group-title">Forgia Nuova Sfera Custom</div>
+          <input type="text" id="at-custom-name" class="at-text" maxlength="18" placeholder="Nome sfera (es. Eclissi)..." />
+          <button type="button" class="at-action-btn at-action-btn--primary" id="at-forge-btn">+ Crea &amp; Lancia Sfera</button>
+        </div>
+      </div>
+
+      <div class="at-pane" data-at-pane="contenuti">
+        <div class="at-group">
+          <div class="at-group-title">Oggetto Dentro la Sfera Selezionata</div>
+          <select id="at-content" class="at-select"></select>
+          <div class="at-mechanic-note" id="at-content-mechanic">Pura materia onirica senza contenuto</div>
+          <div class="at-row" id="at-custom-glyph-wrap" style="display:none">
+            <span>Emoji / Sigillo</span>
+            <input type="text" id="at-custom-glyph" class="at-text" style="width:110px;text-align:center" maxlength="3" placeholder="✦ o ☾" />
+          </div>
+          <div class="at-row"><span>Animazione Oggetto</span></div>
+          <select id="at-content-anim" class="at-select">
+            <option value="float">Fluttua (Leggero)</option>
+            <option value="spin">Rotazione Continua</option>
+            <option value="pulse">Pulsazione Vitale</option>
+            <option value="orbit">Orbita Interna</option>
+          </select>
+          <div class="at-row"><span>Dimensione Contenuto</span><span class="at-val" id="at-content-scale-val">100%</span></div>
+          <input type="range" id="at-content-scale" class="at-range" min="0.55" max="1.45" step="0.05" value="1" />
+          <label class="at-check"><span>Attiva Meccanica Gameplay allo scoppio</span><input type="checkbox" id="at-payload-mechanics" checked /></label>
+          <div class="at-btn-row" style="margin-top:4px">
+            <button type="button" class="at-action-btn" id="at-fill-thematic">Riempi Archetipi</button>
+            <button type="button" class="at-action-btn" id="at-fill-random">Casuali</button>
+            <button type="button" class="at-action-btn" id="at-fill-empty">Svuota Tutte</button>
+          </div>
+        </div>
+
+        <div class="at-group">
+          <div class="at-group-title">Scenari Giocabili (Arena Onirica)</div>
+          <div class="at-scenario-grid">
+            <button type="button" class="at-scenario-card is-active" data-scenario="sandbox">
+              <strong>Sandbox Onirico</strong>
+              <span>Esplora sfere, simboli e fisica liberamente.</span>
+            </button>
+            <button type="button" class="at-scenario-card" data-scenario="memory-weaver">
+              <strong>Tessitore di Ricordi</strong>
+              <span>Raccogli i 3 simboli per ricomporre una Visione Lucida (+1500 pt).</span>
+            </button>
+            <button type="button" class="at-scenario-card" data-scenario="paradox-threshold">
+              <strong>Soglia del Paradosso</strong>
+              <span>Gravit&agrave; Zero: purifica gli Incubi con Hold dorato &amp; Bullet-Time.</span>
+            </button>
+            <button type="button" class="at-scenario-card" data-scenario="firefly-sanctuary">
+              <strong>Santuario delle Lucciole</strong>
+              <span>Libera Lucciole e Farfalle di Psiche che compongono musica!</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="at-pane" data-at-pane="fisica">
+        <div class="at-group">
+          <div class="at-group-title">Coreografia Movimento</div>
+          <label class="at-row"><span>Stile Movimento</span></label>
+          <select id="at-motion-mode" class="at-select">
+            <option value="organic">Galleggio Organico</option>
+            <option value="zero-g">Gravit&agrave; Zero (Rimbalzo 4 Bordi)</option>
+            <option value="orbital">Vortice Orbitale</option>
+            <option value="boil">Ascesa Termica</option>
+            <option value="swarm">Sciame Verso lo Sguardo</option>
+          </select>
+          <label class="at-row"><span>Campo Forza Cursore</span></label>
+          <select id="at-cursor-field" class="at-select">
+            <option value="parallax">Micro-Parallasse Classica</option>
+            <option value="attract">Attrattore Gravitazionale</option>
+            <option value="repel">Onda Repulsiva</option>
+            <option value="vortex">Vortice Turbinante</option>
+          </select>
+        </div>
+
+        <div class="at-group">
+          <div class="at-group-title">Dinamica &amp; Tempo</div>
+          <div class="at-row"><span>Gravit&agrave; / Spinta Verticale</span><span class="at-val" id="at-gravity-val">+0.35 &uarr;</span></div>
+          <input type="range" id="at-gravity" class="at-range" min="-1.5" max="1.5" step="0.05" value="0.35" />
+          <div class="at-row"><span>Velocit&agrave; Tempo (Slow-Mo)</span><span class="at-val" id="at-timescale-val">1.00&times;</span></div>
+          <input type="range" id="at-timescale" class="at-range" min="0.2" max="2.0" step="0.05" value="1" />
+          <div class="at-row"><span>Elasticit&agrave; / Wobble</span><span class="at-val" id="at-wobble-val">100%</span></div>
+          <input type="range" id="at-wobble" class="at-range" min="0" max="2.5" step="0.1" value="1" />
+          <div class="at-row"><span>Soglia Hold Turbo Pop</span><span class="at-val" id="at-hold-ms-val">400 ms</span></div>
+          <input type="range" id="at-hold-ms" class="at-range" min="200" max="900" step="25" value="400" />
+          <div class="at-row"><span>Rigenerazione Santuario</span><span class="at-val" id="at-respawn-ms-val">650 ms</span></div>
+          <input type="range" id="at-respawn-ms" class="at-range" min="200" max="1500" step="50" value="650" />
+        </div>
+      </div>
+
+      <div class="at-pane" data-at-pane="esplosioni">
+        <div class="at-group">
+          <div class="at-group-title">Esplosione Sfera Selezionata</div>
+          <label class="at-row"><span>Esplosione Tap</span></label>
+          <select id="at-tap-effect" class="at-select"></select>
+          <label class="at-row"><span>Esplosione Hold (Turbo)</span></label>
+          <select id="at-hold-effect" class="at-select"></select>
+          <div class="at-btn-row" style="margin-top:4px">
+            <button type="button" class="at-action-btn" id="at-preview-tap">Test Tap</button>
+            <button type="button" class="at-action-btn at-action-btn--primary" id="at-preview-turbo">Test Turbo</button>
+          </div>
+        </div>
+
+        <div class="at-group">
+          <div class="at-group-title">Potenza &amp; Scie Oniriche</div>
+          <div class="at-row"><span>Quantit&agrave; Particelle</span><span class="at-val" id="at-part-count-val">1.0&times;</span></div>
+          <input type="range" id="at-part-count" class="at-range" min="0.5" max="3.0" step="0.1" value="1" />
+          <div class="at-row"><span>Raggio &amp; Velocit&agrave;</span><span class="at-val" id="at-part-speed-val">1.00&times;</span></div>
+          <input type="range" id="at-part-speed" class="at-range" min="0.5" max="2.2" step="0.05" value="1" />
+          <div class="at-row"><span>Scie Luminose (Afterglow)</span><span class="at-val" id="at-trails-val">0%</span></div>
+          <input type="range" id="at-trails" class="at-range" min="0" max="0.85" step="0.05" value="0" />
+          <div class="at-row"><span>Impatto / Screen Shake</span><span class="at-val" id="at-shake-val">100%</span></div>
+          <input type="range" id="at-shake" class="at-range" min="0" max="2.0" step="0.1" value="1" />
+        </div>
+
+        <div class="at-group">
+          <div class="at-group-title">Modificatori Globali</div>
+          <label class="at-check"><span>&#9889; Reazione a Catena (Domino)</span><input type="checkbox" id="at-chain" /></label>
+          <label class="at-check"><span>Crisalide su tutte le sfere</span><input type="checkbox" id="at-global-double" /></label>
+          <label class="at-check"><span>3 Echi Miraggio su Turbo</span><input type="checkbox" id="at-global-ghost" /></label>
+          <label class="at-check"><span>Aura Attrattore Globale</span><input type="checkbox" id="at-global-magnet" /></label>
+        </div>
+      </div>
+
+      <div class="at-pane" data-at-pane="audio">
+        <div class="at-group">
+          <div class="at-group-title">Sintetizzatore Sfera</div>
+          <label class="at-row"><span>Profilo Sonoro</span></label>
+          <select id="at-sound-profile" class="at-select"></select>
+          <button type="button" class="at-action-btn" id="at-preview-sound" style="margin-top:4px">&#9654; Ascolta Profilo</button>
+        </div>
+
+        <div class="at-group">
+          <div class="at-group-title">Armonia &amp; Rack Effetti Web Audio</div>
+          <label class="at-row"><span>Scala Musicale (Strumento Live)</span></label>
+          <select id="at-audio-scale" class="at-select">
+            <option value="free">Libero (Solo Profilo Materico)</option>
+            <option value="pentatonic-major">Pentatonica Maggiore (Zen)</option>
+            <option value="pentatonic-minor">Pentatonica Minore (Notturna)</option>
+            <option value="lydian-gold">Lidia Dorata (Sognante)</option>
+            <option value="hirajoshi">Giapponese Hirajoshi</option>
+            <option value="chromatic">Scala Cromatica</option>
+          </select>
+          <div class="at-row"><span>Intonazione / Pitch</span><span class="at-val" id="at-audio-pitch-val">1.00&times;</span></div>
+          <input type="range" id="at-audio-pitch" class="at-range" min="0.5" max="1.8" step="0.05" value="1" />
+          <div class="at-row"><span>Riverbero Spaziale</span><span class="at-val" id="at-audio-reverb-val">25%</span></div>
+          <input type="range" id="at-audio-reverb" class="at-range" min="0" max="1" step="0.05" value="0.25" />
+          <div class="at-row"><span>Eco / Delay Ritmico</span><span class="at-val" id="at-audio-delay-val">0%</span></div>
+          <input type="range" id="at-audio-delay" class="at-range" min="0" max="0.85" step="0.05" value="0" />
+          <div class="at-row"><span>Volume Master</span><span class="at-val" id="at-audio-vol-val">85%</span></div>
+          <input type="range" id="at-audio-vol" class="at-range" min="0" max="1" step="0.05" value="0.85" />
+        </div>
+      </div>
+    </div>
+
+    <div class="at-toast" id="at-toast" role="status" aria-live="polite"></div>
+
+    <div class="at-foot">
+      <button type="button" class="at-action-btn" id="at-random-btn">Alchimia Casuale</button>
+      <button type="button" class="at-action-btn" id="at-export-btn">Esporta JSON</button>
+      <button type="button" class="at-action-btn" id="at-reset-btn">Reset</button>
+    </div>
+  </aside>
+
+  <script type="module" src="./js/main.js"></script>
+</body>
+</html>
