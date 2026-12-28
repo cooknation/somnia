@@ -74,6 +74,11 @@
             <button type="button" class="m1-var-btn is-active" data-m1-variant="prima" id="m1-var-prima">Prima</button>
             <button type="button" class="m1-var-btn" data-m1-variant="incrocio" id="m1-var-incrocio">Incrocio</button>
           </div>
+          <div class="m1-variant-switch m1-motion-switch" role="group" aria-label="Fluttuazione bolle">
+            <button type="button" class="m1-var-btn" data-m1-motion="calma" id="m1-mot-calma" title="Posizioni ferme (V4 classico)">Calma</button>
+            <button type="button" class="m1-var-btn is-active" data-m1-motion="respiro" id="m1-mot-respiro" title="Fluttuazione onirica morbida">Respiro</button>
+            <button type="button" class="m1-var-btn" data-m1-motion="corrente" id="m1-mot-corrente" title="Corrente viva e dinamica">Corrente</button>
+          </div>
           <button type="button" class="cn-pill-action" id="m1-pause">Pausa</button>
           <button type="button" class="cn-pill-action" id="m1-restart">Ricomincia</button>
           <div class="m1-prefs-wrap">
@@ -192,10 +197,116 @@
   <aside class="at-drawer" id="atelier-drawer" aria-label="Atelier Onirico">
     <div class="at-head">
       <div class="at-title-wrap">
-        <span class="at-title">&#10022; Atelier Onirico</span>
-        <span class="at-sub">Plasma sfere, simboli interni, fisica e synth in tempo reale</span>
+        <span class="at-title" id="at-drawer-title">&#10022; Atelier Onirico</span>
+        <span class="at-sub" id="at-drawer-sub">Plasma sfere, simboli interni, fisica e synth in tempo reale</span>
       </div>
       <button type="button" class="at-close-btn" id="atelier-close" aria-label="Chiudi Atelier">&times;</button>
+    </div>
+
+    <!-- Live Scoppio · M1 Atelier Panel (active when Scoppio · M1 is open!) -->
+    <div class="m1-atelier-panel" id="m1-atelier-panel" aria-label="Atelier Scoppio M1">
+      <div class="at-presets" id="m1-at-atmos" aria-label="Atmosfere Scoppio">
+        <button type="button" class="at-preset-btn is-active" data-m1-atmos="notte-lucida">Notte Lucida</button>
+        <button type="button" class="at-preset-btn" data-m1-atmos="abisso-vivo">Abisso Vivo</button>
+        <button type="button" class="at-preset-btn" data-m1-atmos="alba-ambra">Alba d’Ambra</button>
+        <button type="button" class="at-preset-btn" data-m1-atmos="cristallo-lunare">Cristallo Lunare</button>
+      </div>
+
+      <div class="m1-at-scroll">
+        <div class="at-group">
+          <div class="at-group-title">Fluttuazione &amp; Respiro del Campo</div>
+          <label class="at-row"><span>Stile Movimento</span></label>
+          <select id="m1-at-motion" class="at-select">
+            <option value="respiro">Respiro Onirico (Fluttuazione morbida)</option>
+            <option value="corrente">Corrente Viva (Onde dinamiche)</option>
+            <option value="calma">Calma (Posizioni ferme V4)</option>
+          </select>
+          <div class="at-row"><span>Ampiezza Fluttuazione</span><span class="at-val" id="m1-at-drift-val">100%</span></div>
+          <input type="range" id="m1-at-drift" class="at-range" min="0" max="1.5" step="0.05" value="1" />
+          <div class="at-row"><span>Rallentamento in Mira</span><span class="at-val" id="m1-at-slowmo-val">15%</span></div>
+          <input type="range" id="m1-at-slowmo" class="at-range" min="0" max="1" step="0.05" value="0.15" />
+        </div>
+
+        <div class="at-group">
+          <div class="at-group-title">Anelli &amp; Bolle (Personalizzazione Live)</div>
+          <select id="m1-at-target" class="at-select">
+            <option value="A">Anello A — Marea (In basso)</option>
+            <option value="B">Anello B — Luce (Centro destra)</option>
+            <option value="C">Anello C — Ricordo (In alto)</option>
+            <option value="singles">Bolle Singole (6 sfere libere)</option>
+          </select>
+          <div class="at-color-row">
+            <label class="at-row" style="flex:1">Corpo <input type="color" id="m1-at-color" class="at-color-input" value="#2ED5FF" /></label>
+            <label class="at-row" style="flex:1">Menisco <input type="color" id="m1-at-rim-color" class="at-color-input" value="#E3FAFF" /></label>
+          </div>
+          <label class="at-check"><span>Iridescenza Prisma Dinamica</span><input type="checkbox" id="m1-at-rainbow" /></label>
+          <div class="at-swatches" id="m1-at-swatches">
+            <button type="button" class="at-swatch" data-m1-swatch="#2ED5FF" style="background:#2ED5FF" title="Marea"></button>
+            <button type="button" class="at-swatch" data-m1-swatch="#00F5D4" style="background:#00F5D4" title="Bioluminescente"></button>
+            <button type="button" class="at-swatch" data-m1-swatch="#F5D76E" style="background:#F5D76E" title="Luce Oro"></button>
+            <button type="button" class="at-swatch" data-m1-swatch="#FF9F43" style="background:#FF9F43" title="Ambra"></button>
+            <button type="button" class="at-swatch" data-m1-swatch="#FF5E8E" style="background:#FF5E8E" title="Corallo"></button>
+            <button type="button" class="at-swatch" data-m1-swatch="#B56BFF" style="background:#B56BFF" title="Ametista"></button>
+            <button type="button" class="at-swatch" data-m1-swatch="#9CE8FF" style="background:#9CE8FF" title="Ghiaccio"></button>
+            <button type="button" class="at-swatch" data-m1-swatch="rainbow" style="background:conic-gradient(#FF5E62,#FF9F43,#FFE66D,#2EC4B6,#2ED5FF,#A55EEA,#FF5E62)" title="Prisma"></button>
+          </div>
+          <label class="at-row"><span>Simbolo Dentro la Bolla</span></label>
+          <select id="m1-at-content" class="at-select"></select>
+          <div class="at-row" id="m1-at-glyph-wrap" style="display:none">
+            <span>Emoji / Sigillo</span>
+            <input type="text" id="m1-at-glyph" class="at-text" style="width:110px;text-align:center" maxlength="3" placeholder="✦ o ☾" />
+          </div>
+          <label class="at-row"><span>Animazione Simbolo</span></label>
+          <select id="m1-at-content-anim" class="at-select">
+            <option value="float">Fluttua</option>
+            <option value="spin">Rotazione</option>
+            <option value="pulse">Pulsazione</option>
+            <option value="orbit">Orbita</option>
+          </select>
+          <label class="at-row"><span>Timbro Audio Gruppo</span></label>
+          <select id="m1-at-timbre" class="at-select">
+            <option value="marea">Marea — Acqua Tonda</option>
+            <option value="luce">Luce — Vetro Cristallino</option>
+            <option value="ricordo">Ricordo — Ambra Elastica</option>
+          </select>
+          <div class="at-btn-row" style="margin-top:4px">
+            <button type="button" class="at-action-btn" id="m1-at-fill-symbols">Simboli Onirici</button>
+            <button type="button" class="at-action-btn" id="m1-at-clear-symbols">Bolle Pure</button>
+          </div>
+        </div>
+
+        <div class="at-group">
+          <div class="at-group-title">Ottica, Scoppio &amp; Armonia</div>
+          <label class="at-row"><span>Stile Scoppio</span></label>
+          <select id="m1-at-explosion" class="at-select">
+            <option value="v4-retraction">Retrazione Pura (V4)</option>
+            <option value="starburst">Scintille Stellari</option>
+            <option value="petals">Petali Onirici</option>
+            <option value="ripple-waves">Onde d’Acqua</option>
+          </select>
+          <div class="at-row"><span>Spessore Menisco</span><span class="at-val" id="m1-at-rim-val">1.00&times;</span></div>
+          <input type="range" id="m1-at-rim" class="at-range" min="0.5" max="2.2" step="0.05" value="1" />
+          <div class="at-row"><span>Riflesso Mezzaluna</span><span class="at-val" id="m1-at-gloss-val">100%</span></div>
+          <input type="range" id="m1-at-gloss" class="at-range" min="0" max="1.6" step="0.05" value="1" />
+          <label class="at-row"><span>Scala Musicale</span></label>
+          <select id="m1-at-scale" class="at-select">
+            <option value="free">Naturale V4 (Libera)</option>
+            <option value="pentatonic-major">Pentatonica Maggiore</option>
+            <option value="pentatonic-minor">Pentatonica Minore</option>
+            <option value="lydian-gold">Lidia Dorata (Onirica)</option>
+            <option value="hirajoshi">Hirajoshi (Zen Giapponese)</option>
+          </select>
+          <div class="at-row"><span>Intonazione (Pitch)</span><span class="at-val" id="m1-at-pitch-val">1.00&times;</span></div>
+          <input type="range" id="m1-at-pitch" class="at-range" min="0.65" max="1.5" step="0.02" value="1" />
+          <div class="at-row"><span>Riverbero Etereo</span><span class="at-val" id="m1-at-reverb-val">22%</span></div>
+          <input type="range" id="m1-at-reverb" class="at-range" min="0" max="0.95" step="0.03" value="0.22" />
+        </div>
+      </div>
+
+      <div class="m1-at-foot">
+        <button type="button" class="at-action-btn" id="m1-at-randomize">&#9889; Alchimia</button>
+        <button type="button" class="at-action-btn at-action-btn--primary" id="m1-at-reset">Ripristina Default</button>
+      </div>
     </div>
 
     <div class="at-presets" aria-label="Atmosfere Preset">

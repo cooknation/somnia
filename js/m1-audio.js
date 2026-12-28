@@ -168,6 +168,26 @@ export class M1AudioEngine {
     });
   }
 
+  _getStepFreq(baseFreq, stepIndex = 0, chainGroups = 1) {
+    const pitchMul = Math.max(0.5, Math.min(2.0, this.audio?.params?.pitch || 1.0));
+    const scaleName = this.audio?.params?.scale || 'free';
+    if (scaleName !== 'free') {
+      const scales = {
+        'pentatonic-major': [0, 2, 4, 7, 9, 12, 14, 16, 19],
+        'pentatonic-minor': [0, 3, 5, 7, 10, 12, 15, 17, 19],
+        'lydian-gold':      [0, 2, 4, 6, 7, 9, 11, 12, 14],
+        'hirajoshi':        [0, 2, 3, 7, 8, 12, 14, 15, 19],
+        'chromatic':        [0, 1, 2, 3, 4, 5, 6, 7, 8]
+      };
+      const semis = scales[scaleName] || scales['pentatonic-major'];
+      const degree = Math.min(semis.length - 1, Math.max(0, (chainGroups - 1) * 3 + stepIndex));
+      return baseFreq * Math.pow(2, semis[degree] / 12) * pitchMul;
+    }
+    const stepMult = [1.0, 1.22, 1.49][Math.min(2, Math.max(0, stepIndex))];
+    const groupLift = [1.0, 1.09, 1.19][Math.min(2, Math.max(0, chainGroups - 1))];
+    return baseFreq * stepMult * groupLift * pitchMul;
+  }
+
   /**
    * Ring step 0, 1, or 2: climbs in pitch & tightens tail across the 3 pops.
    * Distinct synthesis per material timbre: marea | luce | ricordo.
@@ -176,16 +196,14 @@ export class M1AudioEngine {
     const hapticMs = [12, 14, 18][stepIndex] || 12;
     this.vibrate(hapticMs);
 
-    // Rising pitch across steps 0->1->2, plus subtle elevation per connected group (1->2->3)
     const stepMult = [1.0, 1.22, 1.49][Math.min(2, Math.max(0, stepIndex))];
-    const groupLift = [1.0, 1.09, 1.19][Math.min(2, Math.max(0, chainGroups - 1))];
     const tailScale = [1.0, 0.86, 0.72][Math.min(2, Math.max(0, stepIndex))];
 
     if (timbre === 'marea') {
       // WATER: warm round liquid resonance + droplet pitch-scoop
       const dur = 0.28 * tailScale;
       this._withVoice(dur, (ctx, now, dest) => {
-        const f0 = 262 * stepMult * groupLift;
+        const f0 = this._getStepFreq(262, stepIndex, chainGroups);
         const osc = ctx.createOscillator();
         const sub = ctx.createOscillator();
         const filter = ctx.createBiquadFilter();
@@ -232,7 +250,7 @@ export class M1AudioEngine {
       // GLASS: dry crisp crystal chime + glassy inharmonic overtone (2.756x)
       const dur = 0.24 * tailScale;
       this._withVoice(dur, (ctx, now, dest) => {
-        const f0 = 523.25 * stepMult * groupLift;
+        const f0 = this._getStepFreq(523.25, stepIndex, chainGroups);
         const partials = [
           { ratio: 1.0, amp: 0.17, decay: dur },
           { ratio: 2.0, amp: 0.09, decay: dur * 0.72 },
@@ -267,7 +285,7 @@ export class M1AudioEngine {
     // RICORDO (AMBER): elastic, warm, slightly resonant amber pluck with velvet rebound
     const dur = 0.29 * tailScale;
     this._withVoice(dur, (ctx, now, dest) => {
-      const f0 = 330 * stepMult * groupLift;
+      const f0 = this._getStepFreq(330, stepIndex, chainGroups);
       const osc = ctx.createOscillator();
       const harm = ctx.createOscillator();
       const filter = ctx.createBiquadFilter();

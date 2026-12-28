@@ -645,6 +645,48 @@ body.is-m1-mode #bubble-stage {
   color: var(--cn-gold-light) !important;
 }
 
+/* Atelier Onirico live Scoppio · M1 mode */
+.m1-atelier-panel {
+  display: none;
+  flex: 1;
+  min-height: 0;
+  flex-direction: column;
+}
+
+.at-drawer.is-m1-atelier {
+  top: 118px;
+}
+
+.at-drawer.is-m1-atelier .m1-atelier-panel {
+  display: flex;
+}
+
+.at-drawer.is-m1-atelier > .at-presets,
+.at-drawer.is-m1-atelier > .at-tabs,
+.at-drawer.is-m1-atelier > .at-body,
+.at-drawer.is-m1-atelier > .at-foot {
+  display: none;
+}
+
+.m1-at-scroll {
+  flex: 1;
+  overflow-y: auto;
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(212, 175, 55, 0.35) transparent;
+}
+
+.m1-at-foot {
+  display: flex;
+  gap: 8px;
+  padding: 10px 12px 12px;
+  border-top: 1px solid var(--cn-border-soft);
+  background: rgba(10, 12, 17, 0.78);
+}
+
 @media (max-width: 720px) {
   .cn-header { padding: 10px 12px; gap: 8px; }
   .cn-logo-mark { width: 32px; height: 32px; }
@@ -653,5 +695,6 @@ body.is-m1-mode #bubble-stage {
   .cn-mode-btn { padding: 6px 12px; font-size: 0.74rem; }
   .cn-subbar { padding: 8px 12px 4px; }
   .cn-footer-bar { padding: 10px 14px 18px; }
+  .m1-var-btn { padding: 4px 8px; font-size: 0.69rem; }
   body.is-m1-mode { height: 100dvh; overflow: hidden; }
 }

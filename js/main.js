@@ -1,17 +1,17 @@
 /**
  * SOMNIA — Entry Point
  * Hosts:
- * - Scoppio · M1 (V4 playable tactile prototype — default first screen!)
+ * - Scoppio · M1 (V4 playable tactile prototype with living floating motion & live Atelier bridge)
  * - Santuario (14-sphere tactile dock portal)
  * - Arena Onirica (4 dream scenarios)
- * - Atelier Onirico (live lab customization studio, preserved 100%)
+ * - Atelier Onirico (adapts seamlessly live to Scoppio · M1 OR Santuario/Arena!)
  */
 
 import { TactileAudioEngine } from './audio-engine.js';
 import { ParticleEngine } from './particle-engine.js';
 import { StageEngine, SPHERE_LORE } from './stage-engine.js';
 import { AtelierStudio } from './atelier-studio.js';
-import { getContentMeta } from './content-renderer.js';
+import { BUBBLE_CONTENTS, getContentMeta } from './content-renderer.js';
 import { M1StageController } from './m1-stage.js';
 
 async function loadJsonWithFallback(url, globalKey) {
@@ -43,6 +43,7 @@ async function bootstrap() {
   const m1QuietReplay = document.getElementById('m1-quiet-replay');
   const m1QuietSwitch = document.getElementById('m1-quiet-switch');
   const m1VariantBtns = document.querySelectorAll('[data-m1-variant]');
+  const m1MotionBtns = document.querySelectorAll('[data-m1-motion]');
   const m1PauseBtn = document.getElementById('m1-pause');
   const m1RestartBtn = document.getElementById('m1-restart');
   const m1PrefsBtn = document.getElementById('m1-prefs-btn');
@@ -57,12 +58,46 @@ async function bootstrap() {
     document.getElementById('m1-crescent-2')
   ];
 
+  // Atelier drawer & live M1 Atelier elements
+  const atelierDrawer = document.getElementById('atelier-drawer');
+  const atelierToggleBtn = document.getElementById('btn-atelier');
+  const atelierSub = document.getElementById('at-drawer-sub');
+  const m1AtAtmosBtns = document.querySelectorAll('[data-m1-atmos]');
+  const m1AtMotion = document.getElementById('m1-at-motion');
+  const m1AtDrift = document.getElementById('m1-at-drift');
+  const m1AtDriftVal = document.getElementById('m1-at-drift-val');
+  const m1AtSlowmo = document.getElementById('m1-at-slowmo');
+  const m1AtSlowmoVal = document.getElementById('m1-at-slowmo-val');
+  const m1AtTarget = document.getElementById('m1-at-target');
+  const m1AtColor = document.getElementById('m1-at-color');
+  const m1AtRimColor = document.getElementById('m1-at-rim-color');
+  const m1AtRainbow = document.getElementById('m1-at-rainbow');
+  const m1AtSwatches = document.querySelectorAll('[data-m1-swatch]');
+  const m1AtContent = document.getElementById('m1-at-content');
+  const m1AtGlyphWrap = document.getElementById('m1-at-glyph-wrap');
+  const m1AtGlyph = document.getElementById('m1-at-glyph');
+  const m1AtContentAnim = document.getElementById('m1-at-content-anim');
+  const m1AtTimbre = document.getElementById('m1-at-timbre');
+  const m1AtFillSymbols = document.getElementById('m1-at-fill-symbols');
+  const m1AtClearSymbols = document.getElementById('m1-at-clear-symbols');
+  const m1AtExplosion = document.getElementById('m1-at-explosion');
+  const m1AtRim = document.getElementById('m1-at-rim');
+  const m1AtRimVal = document.getElementById('m1-at-rim-val');
+  const m1AtGloss = document.getElementById('m1-at-gloss');
+  const m1AtGlossVal = document.getElementById('m1-at-gloss-val');
+  const m1AtScale = document.getElementById('m1-at-scale');
+  const m1AtPitch = document.getElementById('m1-at-pitch');
+  const m1AtPitchVal = document.getElementById('m1-at-pitch-val');
+  const m1AtReverb = document.getElementById('m1-at-reverb');
+  const m1AtReverbVal = document.getElementById('m1-at-reverb-val');
+  const m1AtRandomize = document.getElementById('m1-at-randomize');
+  const m1AtReset = document.getElementById('m1-at-reset');
+
   const portalCard = document.getElementById('portal-card');
   const quickSelector = document.getElementById('arena-quick-selector');
   const selectorStrip = document.getElementById('selector-strip');
   const muteBtn = document.getElementById('mute-toggle');
   const muteLabel = document.getElementById('mute-label');
-  const atelierToggleBtn = document.getElementById('btn-atelier');
 
   const hudScore = document.getElementById('hud-score');
   const hudCombo = document.getElementById('hud-combo');
@@ -80,10 +115,56 @@ async function bootstrap() {
   const portalDesc = document.getElementById('portal-desc');
   const portalSpecs = document.getElementById('portal-specs');
 
-  let activeTopMode = 'm1'; // Default first screen: immediately playable Scoppio · M1!
+  let activeTopMode = 'm1';
   let stage = null;
   let m1Stage = null;
   let atelier = null;
+
+  // Populate M1 Atelier symbol selector from BUBBLE_CONTENTS
+  if (m1AtContent) {
+    m1AtContent.innerHTML = BUBBLE_CONTENTS.map(
+      c => `<option value="${c.id}">${c.label}</option>`
+    ).join('');
+  }
+
+  function syncM1AtelierControls(state) {
+    if (!state || !m1Stage) return;
+    m1AtAtmosBtns.forEach(b => b.classList.toggle('is-active', b.dataset.m1Atmos === state.atmosphereId));
+    if (m1AtMotion) m1AtMotion.value = state.motionMode;
+    if (m1AtDrift) m1AtDrift.value = String(state.driftScale);
+    if (m1AtDriftVal) m1AtDriftVal.textContent = `${Math.round(state.driftScale * 100)}%`;
+    if (m1AtSlowmo) m1AtSlowmo.value = String(state.aimSlowMo);
+    if (m1AtSlowmoVal) m1AtSlowmoVal.textContent = `${Math.round(state.aimSlowMo * 100)}%`;
+
+    const targetKey = m1AtTarget?.value || 'A';
+    const st = state.styles?.[targetKey];
+    if (st) {
+      const isRainbow = st.color === 'rainbow';
+      if (m1AtRainbow) m1AtRainbow.checked = isRainbow;
+      if (m1AtColor && !isRainbow && /^#[0-9a-fA-F]{6}$/.test(st.color)) m1AtColor.value = st.color;
+      if (m1AtRimColor && /^#[0-9a-fA-F]{6}$/.test(st.rimColor)) m1AtRimColor.value = st.rimColor;
+      if (m1AtContent) m1AtContent.value = st.content || 'none';
+      if (m1AtGlyphWrap) m1AtGlyphWrap.style.display = st.content === 'custom-glyph' ? 'flex' : 'none';
+      if (m1AtGlyph) m1AtGlyph.value = st.customGlyph || '';
+      if (m1AtContentAnim) m1AtContentAnim.value = st.contentAnim || 'float';
+      if (m1AtTimbre) {
+        m1AtTimbre.disabled = targetKey === 'singles';
+        if (targetKey !== 'singles') m1AtTimbre.value = st.timbre || 'marea';
+      }
+    }
+
+    if (m1AtExplosion) m1AtExplosion.value = state.optics.explosionStyle || 'v4-retraction';
+    if (m1AtRim) m1AtRim.value = String(state.optics.rimThickness ?? 1.0);
+    if (m1AtRimVal) m1AtRimVal.textContent = `${(state.optics.rimThickness ?? 1.0).toFixed(2)}×`;
+    if (m1AtGloss) m1AtGloss.value = String(state.optics.gloss ?? 1.0);
+    if (m1AtGlossVal) m1AtGlossVal.textContent = `${Math.round((state.optics.gloss ?? 1.0) * 100)}%`;
+
+    if (m1AtScale) m1AtScale.value = audio.params.scale || 'free';
+    if (m1AtPitch) m1AtPitch.value = String(audio.params.pitch ?? 1.0);
+    if (m1AtPitchVal) m1AtPitchVal.textContent = `${(audio.params.pitch ?? 1.0).toFixed(2)}×`;
+    if (m1AtReverb) m1AtReverb.value = String(audio.params.reverb ?? 0.22);
+    if (m1AtReverbVal) m1AtReverbVal.textContent = `${Math.round((audio.params.reverb ?? 0.22) * 100)}%`;
+  }
 
   function renderM1Ui(state) {
     if (!state) return;
@@ -91,13 +172,14 @@ async function bootstrap() {
     if (m1Hud) {
       m1Hud.dataset.state = state.state;
       m1Hud.dataset.variant = state.variant;
+      m1Hud.dataset.motion = state.motionMode;
+      m1Hud.dataset.atmosphere = state.atmosphereId;
       m1Hud.dataset.memoryCount = String(state.memoryCount);
       m1Hud.dataset.entityCount = String(state.metrics?.entityCount ?? 18);
       m1Hud.dataset.quietSky = String(state.quietSkyUnlocked);
       m1Hud.dataset.restId = m1Stage?.sim?.restEntityId || '';
     }
 
-    // Update 3 lunar crescents: outline = best attempt, filled = active chain (or all 3 complete)
     const allComplete = state.goalsCompleted.every(Boolean);
     m1Crescents.forEach((el, idx) => {
       if (!el) return;
@@ -109,6 +191,10 @@ async function bootstrap() {
 
     m1VariantBtns.forEach((btn) => {
       btn.classList.toggle('is-active', btn.dataset.m1Variant === state.variant);
+    });
+
+    m1MotionBtns.forEach((btn) => {
+      btn.classList.toggle('is-active', btn.dataset.m1Motion === state.motionMode);
     });
 
     if (m1PauseBtn) {
@@ -131,6 +217,8 @@ async function bootstrap() {
     if (m1PrefRelaxed) m1PrefRelaxed.checked = Boolean(state.prefs.relaxedTimer);
     if (m1PrefReduced) m1PrefReduced.checked = Boolean(state.prefs.reducedMotion);
     if (m1PrefHaptics) m1PrefHaptics.checked = Boolean(state.prefs.hapticsEnabled);
+
+    syncM1AtelierControls(state);
   }
 
   function applyTopMode(mode) {
@@ -140,6 +228,12 @@ async function bootstrap() {
     const isDock = mode === 'dock';
 
     document.body.classList.toggle('is-m1-mode', isM1);
+    atelierDrawer?.classList.toggle('is-m1-atelier', isM1);
+    if (atelierSub) {
+      atelierSub.textContent = isM1
+        ? 'Personalizza fluttuazione, anelli, simboli e armonia in Scoppio · M1'
+        : 'Plasma sfere, simboli interni, fisica e synth in tempo reale';
+    }
     modeBtns.forEach(b => b.classList.toggle('is-active', b.dataset.mode === mode));
 
     if (m1Hud) m1Hud.classList.toggle('is-visible', isM1);
@@ -150,7 +244,6 @@ async function bootstrap() {
     if (quickSelector) quickSelector.classList.toggle('is-visible', isArena);
 
     if (isM1) {
-      atelier?.close?.();
       m1PrefsPopover?.classList.remove('is-open');
       stage?.setSuspended(true);
       if (holdRingEl) holdRingEl.classList.remove('is-visible');
@@ -277,7 +370,6 @@ async function bootstrap() {
     });
   }
 
-  // Instantiate existing SOMNIA Lab engine (preserved intact!)
   stage = new StageEngine({
     canvas,
     holdRingEl,
@@ -320,7 +412,6 @@ async function bootstrap() {
     }
   });
 
-  // Instantiate SOMNIA M1 ("Scoppio") controller
   m1Stage = new M1StageController({
     canvas,
     sceneConfig: m1SceneConfig,
@@ -330,17 +421,15 @@ async function bootstrap() {
     }
   });
 
-  // Respect OS prefers-reduced-motion automatically
   if (typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches) {
     m1Stage.setPreference('reducedMotion', true);
   }
 
-  // Expose read-only diagnostic handle for verification & debugging
   if (typeof window !== 'undefined') {
     window.__SOMNIA_M1__ = m1Stage;
   }
 
-  // Mode switching (Scoppio M1 / Santuario / Arena Onirica)
+  // Top mode switching
   modeBtns.forEach((btn) => {
     btn.addEventListener('click', () => {
       audio.playUIHover();
@@ -348,14 +437,7 @@ async function bootstrap() {
     });
   });
 
-  // Opening Atelier while in M1 switches cleanly into Santuario so lab sliders never alter M1 rules
-  atelierToggleBtn?.addEventListener('click', () => {
-    if (activeTopMode === 'm1') {
-      applyTopMode('dock');
-    }
-  }, { capture: true });
-
-  // M1 Controls
+  // M1 HUD Controls
   m1VariantBtns.forEach((btn) => {
     btn.addEventListener('click', () => {
       audio.playUIHover();
@@ -363,20 +445,22 @@ async function bootstrap() {
     });
   });
 
-  m1PauseBtn?.addEventListener('click', () => {
-    m1Stage.togglePause();
+  m1MotionBtns.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      audio.playUIHover();
+      m1Stage.setMotionConfig({ motionMode: btn.dataset.m1Motion });
+    });
   });
 
+  m1PauseBtn?.addEventListener('click', () => m1Stage.togglePause());
   m1RestartBtn?.addEventListener('click', () => {
     audio.playUIHover();
     m1Stage.restart();
   });
-
   m1QuietReplay?.addEventListener('click', () => {
     audio.playUIHover();
     m1Stage.setVariant('prima');
   });
-
   m1QuietSwitch?.addEventListener('click', () => {
     audio.playUIHover();
     m1Stage.setVariant('incrocio');
@@ -402,7 +486,146 @@ async function bootstrap() {
   m1PrefReduced?.addEventListener('change', () => m1Stage.setPreference('reducedMotion', m1PrefReduced.checked));
   m1PrefHaptics?.addEventListener('change', () => m1Stage.setPreference('hapticsEnabled', m1PrefHaptics.checked));
 
-  // Existing Santuario & Arena controls (preserved 100%)
+  // Live Scoppio · M1 Atelier bindings
+  m1AtAtmosBtns.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      audio.playUIHover();
+      m1Stage.applyAtmosphere(btn.dataset.m1Atmos);
+    });
+  });
+
+  m1AtMotion?.addEventListener('change', () => {
+    m1Stage.setMotionConfig({ motionMode: m1AtMotion.value });
+  });
+
+  m1AtDrift?.addEventListener('input', () => {
+    m1Stage.setMotionConfig({ driftScale: parseFloat(m1AtDrift.value) });
+  });
+
+  m1AtSlowmo?.addEventListener('input', () => {
+    m1Stage.setMotionConfig({ aimSlowMo: parseFloat(m1AtSlowmo.value) });
+  });
+
+  m1AtTarget?.addEventListener('change', () => {
+    syncM1AtelierControls(m1Stage.getPublicState());
+  });
+
+  m1AtColor?.addEventListener('input', () => {
+    const key = m1AtTarget.value;
+    m1Stage.setGroupStyle(key, { color: m1AtColor.value });
+  });
+
+  m1AtRimColor?.addEventListener('input', () => {
+    const key = m1AtTarget.value;
+    m1Stage.setGroupStyle(key, { rimColor: m1AtRimColor.value });
+  });
+
+  m1AtRainbow?.addEventListener('change', () => {
+    const key = m1AtTarget.value;
+    m1Stage.setGroupStyle(key, { color: m1AtRainbow.checked ? 'rainbow' : m1AtColor.value });
+  });
+
+  m1AtSwatches.forEach((sw) => {
+    sw.addEventListener('click', () => {
+      const key = m1AtTarget.value;
+      const val = sw.dataset.m1Swatch;
+      m1Stage.setGroupStyle(key, { color: val });
+    });
+  });
+
+  m1AtContent?.addEventListener('change', () => {
+    const key = m1AtTarget.value;
+    m1Stage.setGroupStyle(key, { content: m1AtContent.value });
+  });
+
+  m1AtGlyph?.addEventListener('input', () => {
+    const key = m1AtTarget.value;
+    m1Stage.setGroupStyle(key, { customGlyph: m1AtGlyph.value || '✦' });
+  });
+
+  m1AtContentAnim?.addEventListener('change', () => {
+    const key = m1AtTarget.value;
+    m1Stage.setGroupStyle(key, { contentAnim: m1AtContentAnim.value });
+  });
+
+  m1AtTimbre?.addEventListener('change', () => {
+    const key = m1AtTarget.value;
+    if (key !== 'singles') m1Stage.setGroupStyle(key, { timbre: m1AtTimbre.value });
+  });
+
+  m1AtFillSymbols?.addEventListener('click', () => {
+    audio.playUIHover();
+    m1Stage.setGroupStyle('A', { content: 'firefly-spirit', contentAnim: 'float' });
+    m1Stage.setGroupStyle('B', { content: 'crescent-moon', contentAnim: 'pulse' });
+    m1Stage.setGroupStyle('C', { content: 'dream-eye', contentAnim: 'float' });
+    m1Stage.setGroupStyle('singles', { content: 'music-note', contentAnim: 'pulse' });
+  });
+
+  m1AtClearSymbols?.addEventListener('click', () => {
+    audio.playUIHover();
+    for (const k of ['A', 'B', 'C', 'singles']) {
+      m1Stage.setGroupStyle(k, { content: 'none' });
+    }
+  });
+
+  m1AtExplosion?.addEventListener('change', () => {
+    m1Stage.setOptics({ explosionStyle: m1AtExplosion.value });
+  });
+
+  m1AtRim?.addEventListener('input', () => {
+    m1Stage.setOptics({ rimThickness: parseFloat(m1AtRim.value) });
+  });
+
+  m1AtGloss?.addEventListener('input', () => {
+    m1Stage.setOptics({ gloss: parseFloat(m1AtGloss.value) });
+  });
+
+  m1AtScale?.addEventListener('change', () => {
+    audio.setParams({ scale: m1AtScale.value });
+    syncM1AtelierControls(m1Stage.getPublicState());
+  });
+
+  m1AtPitch?.addEventListener('input', () => {
+    audio.setParams({ pitch: parseFloat(m1AtPitch.value) });
+    syncM1AtelierControls(m1Stage.getPublicState());
+  });
+
+  m1AtReverb?.addEventListener('input', () => {
+    audio.setParams({ reverb: parseFloat(m1AtReverb.value) });
+    syncM1AtelierControls(m1Stage.getPublicState());
+  });
+
+  m1AtRandomize?.addEventListener('click', () => {
+    audio.playUIHover();
+    const palettes = [
+      ['#2ED5FF', '#F5D76E', '#FF9F43', '#9BB8DA'],
+      ['#00F5D4', '#B56BFF', '#FF5E8E', '#64B6FF'],
+      ['#FF6B6B', '#FFD166', '#4ECDC4', '#F7FFF7'],
+      ['#A8EDEA', '#FED6E3', 'rainbow', '#C9D6FF']
+    ];
+    const symbols = ['none', 'dream-eye', 'crescent-moon', 'butterfly', 'firefly-spirit', 'music-note', 'crystal-gem', 'mini-planet'];
+    const scales = ['free', 'pentatonic-major', 'lydian-gold', 'hirajoshi'];
+    const explosions = ['v4-retraction', 'starburst', 'petals', 'ripple-waves'];
+    const pick = arr => arr[Math.floor(Math.random() * arr.length)];
+    const pal = pick(palettes);
+    m1Stage.setGroupStyle('A', { color: pal[0], content: pick(symbols) });
+    m1Stage.setGroupStyle('B', { color: pal[1], content: pick(symbols) });
+    m1Stage.setGroupStyle('C', { color: pal[2], content: pick(symbols) });
+    m1Stage.setGroupStyle('singles', { color: pal[3], content: Math.random() > 0.55 ? pick(symbols) : 'none' });
+    m1Stage.setOptics({ explosionStyle: pick(explosions) });
+    m1Stage.setMotionConfig({ motionMode: Math.random() > 0.4 ? 'respiro' : 'corrente' });
+    audio.setParams({ scale: pick(scales), reverb: 0.25 + Math.random() * 0.45 });
+    syncM1AtelierControls(m1Stage.getPublicState());
+  });
+
+  m1AtReset?.addEventListener('click', () => {
+    audio.playUIHover();
+    m1Stage.setOptics({ rimThickness: 1.0, gloss: 1.0, density: 1.0, contentScale: 1.0, explosionStyle: 'v4-retraction' });
+    m1Stage.setMotionConfig({ motionMode: 'respiro', driftScale: 1.0, aimSlowMo: 0.15 });
+    m1Stage.applyAtmosphere('notte-lucida');
+  });
+
+  // Existing Santuario & Arena controls
   familyTabs.forEach((tab) => {
     tab.addEventListener('click', () => {
       audio.playUIHover();
@@ -452,7 +675,7 @@ async function bootstrap() {
   });
 
   atelier = new AtelierStudio({
-    drawerEl: document.getElementById('atelier-drawer'),
+    drawerEl: atelierDrawer,
     toggleBtn: atelierToggleBtn,
     closeBtn: document.getElementById('atelier-close'),
     stage,
@@ -474,7 +697,7 @@ async function bootstrap() {
   buildQuickSelector();
   updatePortalCard(config.bubbles[0]);
 
-  // Launch directly into Scoppio · M1 (first screen immediately playable!)
+  // Launch directly into Scoppio · M1 (floating & alive immediately!)
   applyTopMode('m1');
 }
 

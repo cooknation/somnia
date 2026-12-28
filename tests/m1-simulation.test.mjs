@@ -427,4 +427,73 @@ test('100 consecutive chain->bloom->restore cycles keep strictly 18 entities and
   assert.ok(sim.getEventLog().length <= 300, 'Event log must remain bounded');
 });
 
+// ---------------------------------------------------------------------------
+// 7. DETERMINISTIC FLOATING MOTION (RESPIRO / CORRENTE) & MOVING-TARGET AIM PARITY
+// ---------------------------------------------------------------------------
+test('Floating modes (respiro & corrente) are identical at 30/60/120 FPS and stay strictly inside walls', () => {
+  for (const mode of ['respiro', 'corrente']) {
+    const sim30 = new M1Simulation(sceneConfig, { variant: 'prima', motionMode: mode });
+    const sim60 = new M1Simulation(sceneConfig, { variant: 'prima', motionMode: mode });
+    const sim120 = new M1Simulation(sceneConfig, { variant: 'prima', motionMode: mode });
+
+    advanceAtFps(sim30, 2400, 30);
+    advanceAtFps(sim60, 2400, 60);
+    advanceAtFps(sim120, 2400, 120);
+
+    let movedCount = 0;
+    for (let i = 0; i < sim60.entities.length; i++) {
+      const e30 = sim30.entities[i];
+      const e60 = sim60.entities[i];
+      const e120 = sim120.entities[i];
+      assert.ok(Math.abs(e30.x - e60.x) < 1e-6 && Math.abs(e30.y - e60.y) < 1e-6, `${mode}: 30 vs 60 FPS drift must match`);
+      assert.ok(Math.abs(e120.x - e60.x) < 1e-6 && Math.abs(e120.y - e60.y) < 1e-6, `${mode}: 120 vs 60 FPS drift must match`);
+      assert.ok(e60.x >= e60.radius + 5.9 && e60.x <= 360 - e60.radius - 5.9, `${mode}: ${e60.id} X must stay inside field`);
+      assert.ok(e60.y >= e60.radius + 5.9 && e60.y <= 640 - e60.radius - 5.9, `${mode}: ${e60.id} Y must stay inside field`);
+      if (Math.hypot(e60.x - e60.homeX, e60.y - e60.homeY) > 1.5) movedCount += 1;
+    }
+    assert.equal(movedCount, 18, `${mode}: all 18 bubbles must visibly float away from static home`);
+  }
+});
+
+test('Moving-target predictTrajectory() matches real flight impact in floating mode', () => {
+  const sim = new M1Simulation(sceneConfig, { variant: 'prima', motionMode: 'corrente' });
+  advanceAtFps(sim, 1500, 60);
+
+  // Start chain on moving A3 -> moving Resto A2
+  const a3 = sim.getEntity('A3');
+  sim.pointerDown(a3.x, a3.y, 1);
+  sim.pointerUp(a3.x, a3.y, 1);
+  advanceAtFps(sim, 500, 60);
+  assert.equal(sim.restEntityId, 'A2');
+
+  // Aim from moving A2 directly toward moving B2
+  const a2 = sim.getEntity('A2');
+  const b2 = sim.getEntity('B2');
+  const pull = sim.computeFullPullToward(a2.x, a2.y, b2.x, b2.y);
+
+  sim.pointerDown(a2.x, a2.y, 1);
+  sim.pointerMove(a2.x + pull.dx, a2.y + pull.dy, 1);
+  assert.equal(sim.state, 'aiming');
+  const pred = sim.predictTrajectory(pull.dx, pull.dy);
+  assert.ok(pred && pred.hitEntity, 'Moving-target prediction must find a hit entity');
+  const predictedTargetId = pred.hitEntity.id;
+
+  // Release immediately and verify real flight hits the EXACT same predicted entity!
+  sim.pointerUp(a2.x + pull.dx, a2.y + pull.dy, 1);
+  const eventsBefore = sim.getEventLog().length;
+  advanceAtFps(sim, 900, 60);
+  const impactEvt = sim.getEventLog().slice(eventsBefore).find(e => e.type === 'impact_group' || e.type === 'impact_single');
+  assert.ok(impactEvt, 'Live flight must record an impact');
+  assert.equal(impactEvt.entityId, predictedTargetId, 'Live flight impact must match moving-target predictTrajectory() exactly');
+
+  // Switching back to calma returns all alive entities strictly to home coordinates
+  sim.setMotionConfig({ motionMode: 'calma' });
+  for (const e of sim.entities) {
+    if (e.alive) {
+      assert.equal(e.x, e.homeX);
+      assert.equal(e.y, e.homeY);
+    }
+  }
+});
+
 console.log(`\nALL ${passed} M1 VERIFICATION TESTS PASSED!\n`);

@@ -85,6 +85,14 @@ export class M1Simulation {
       reducedMotion: Boolean(opts.reducedMotion)
     };
 
+    // Living Floating Motion ('calma' | 'respiro' | 'corrente')
+    // Defaults to 'calma' when baseConfig.drift === 0 unless explicitly set (preserves V4 static tests!)
+    this.motionMode = opts.motionMode || (this.baseConfig.drift > 0 ? 'respiro' : 'calma');
+    this.driftScale = typeof opts.driftScale === 'number' ? opts.driftScale : 1.0;
+    this.aimSlowMo = typeof opts.aimSlowMo === 'number' ? opts.aimSlowMo : 0.15;
+    this.flightDriftRate = 0.25;
+    this.driftClockMs = 0;
+
     this.paused = false;
     this._accumulatorMs = 0;
     this.simTimeMs = 0;
@@ -121,11 +129,16 @@ export class M1Simulation {
     this.state = 'ready'; // ready | chain | rest | aiming | flight | restoring
     this.entities = [];
     this.entityMap = new Map();
+    this.ringCenters = {};
 
     // Build rings A, B, C (indices 0..3 clockwise)
     const ringOrder = ['A', 'B', 'C'];
     ringOrder.forEach((groupId) => {
       const coords = cfg.rings[groupId];
+      const cx = coords.reduce((s, p) => s + p[0], 0) / coords.length;
+      const cy = coords.reduce((s, p) => s + p[1], 0) / coords.length;
+      this.ringCenters[groupId] = { x: cx, y: cy };
+
       const meta = (cfg.ringMeta && cfg.ringMeta[groupId]) || {
         name: groupId,
         material: 'glass-bubble',
@@ -203,6 +216,7 @@ export class M1Simulation {
     this.restore = null;       // { elapsedMs, durationMs, restoreSinglesAfter, groupsToRestore: [] }
     this.bouncesInCurrentChain = 0;
     this._lastGoalCountBeforeRun = this.goalsCompleted.filter(Boolean).length;
+    this._updateFloatingPositions();
   }
 
   setVariant(variant) {
@@ -229,9 +243,30 @@ export class M1Simulation {
     this._emit('trial_reset', { variant: this.variant, goalIndex: this.currentGoalIndex });
   }
 
+  setMotionConfig({ motionMode, driftScale, aimSlowMo } = {}) {
+    if (motionMode && ['calma', 'respiro', 'corrente'].includes(motionMode)) {
+      this.motionMode = motionMode;
+    }
+    if (typeof driftScale === 'number' && Number.isFinite(driftScale)) {
+      this.driftScale = Math.max(0, Math.min(1.6, driftScale));
+    }
+    if (typeof aimSlowMo === 'number' && Number.isFinite(aimSlowMo)) {
+      this.aimSlowMo = Math.max(0, Math.min(1, aimSlowMo));
+    }
+    this._updateFloatingPositions();
+    this._emit('motion_change', {
+      motionMode: this.motionMode,
+      driftScale: this.driftScale,
+      aimSlowMo: this.aimSlowMo
+    });
+  }
+
   setPrefs(partial) {
     Object.assign(this.prefs, partial);
     if (!this.prefs.twoTapMode) this.twoTapSelectedRest = false;
+    if (this.prefs.reducedMotion) {
+      this._updateFloatingPositions();
+    }
   }
 
   setPaused(paused) {
@@ -437,12 +472,91 @@ export class M1Simulation {
     return events;
   }
 
+  /**
+   * Pure deterministic floating position for any entity at a given driftClockSec.
+   * Zero randomness — identical at 30 / 60 / 120 FPS and shared between live flight & aim preview!
+   */
+  _computeFloatingPos(ent, clockSec) {
+    if (this.motionMode === 'calma' || this.prefs.reducedMotion || this.driftScale <= 0.001) {
+      return { x: ent.homeX, y: ent.homeY };
+    }
+
+    const [fw, fh] = this.baseConfig.field;
+    const isCorrente = this.motionMode === 'corrente';
+    const s = this.driftScale;
+
+    let x = ent.homeX;
+    let y = ent.homeY;
+
+    if (ent.kind === 'ring' && ent.group) {
+      const center = this.ringCenters[ent.group] || { x: ent.homeX, y: ent.homeY };
+      const groupIdx = ent.group === 'A' ? 0 : (ent.group === 'B' ? 1 : 2);
+      const ph = groupIdx * 2.094 + 0.45;
+
+      // Coherent constellation sway (gentle Lissajous float + subtle slow rotation + radial breath)
+      const ampX = (isCorrente ? 13.0 : 8.2) * s;
+      const ampY = (isCorrente ? 15.0 : 10.2) * s;
+      const freqX = isCorrente ? 0.78 : 0.46;
+      const freqY = isCorrente ? 0.61 : 0.37;
+      const gx = Math.sin(clockSec * freqX + ph) * ampX;
+      const gy = Math.cos(clockSec * freqY + ph * 1.25) * ampY;
+
+      const rotAmp = (isCorrente ? 0.105 : 0.062) * s;
+      const rot = Math.sin(clockSec * (isCorrente ? 0.56 : 0.38) + ph) * rotAmp;
+      const breath = 1 + Math.sin(clockSec * (isCorrente ? 0.98 : 0.72) + ph) * (isCorrente ? 0.042 : 0.028) * s;
+
+      const rx = (ent.homeX - center.x) * breath;
+      const ry = (ent.homeY - center.y) * breath;
+      const cosR = Math.cos(rot);
+      const sinR = Math.sin(rot);
+
+      // Subtle individual droplet micro-bob so every bubble feels organically buoyant
+      const bobAmp = (isCorrente ? 3.0 : 1.9) * s;
+      const mx = Math.sin(clockSec * (isCorrente ? 1.45 : 1.05) + ent.index * 1.65 + ph) * bobAmp;
+      const my = Math.cos(clockSec * (isCorrente ? 1.25 : 0.92) + ent.index * 2.05 + ph) * bobAmp;
+
+      x = center.x + (rx * cosR - ry * sinR) + gx + mx;
+      y = center.y + (rx * sinR + ry * cosR) + gy + my;
+    } else {
+      // Free singles drift along wider dreamy orbital / wave currents, opening & closing lanes!
+      const idx = ent.index || 0;
+      const ph = idx * 1.37 + 0.8;
+      const ampX = (isCorrente ? 23.0 : 13.5) * s;
+      const ampY = (isCorrente ? 25.0 : 16.5) * s;
+      const fx = (isCorrente ? 0.86 : 0.54) + idx * 0.055;
+      const fy = (isCorrente ? 0.71 : 0.44) + idx * 0.048;
+
+      x = ent.homeX + Math.sin(clockSec * fx + ph) * ampX + Math.cos(clockSec * fx * 0.48 + idx) * (ampX * 0.28);
+      y = ent.homeY + Math.cos(clockSec * fy + ph * 1.2) * ampY + Math.sin(clockSec * fy * 0.52 + idx) * (ampY * 0.22);
+    }
+
+    const margin = (ent.isRest ? this.baseConfig.restRadius : this.baseConfig.radius) + 6;
+    x = Math.max(margin, Math.min(fw - margin, x));
+    y = Math.max(margin, Math.min(fh - margin, y));
+    return { x, y };
+  }
+
+  _updateFloatingPositions() {
+    if (!this.entities) return;
+    const clockSec = this.driftClockMs / 1000;
+    const lockRestWhileAiming = this.state === 'aiming' && this.restEntityId;
+
+    for (const ent of this.entities) {
+      if (!ent.alive) continue;
+      if (lockRestWhileAiming && ent.id === this.restEntityId) continue;
+      const pos = this._computeFloatingPos(ent, clockSec);
+      ent.x = pos.x;
+      ent.y = pos.y;
+    }
+  }
+
   _getFlightTargets(excludeId) {
     return this.entities.filter(e => e.alive && e.id !== excludeId);
   }
 
   /**
-   * Predicts exact trajectory using the IDENTICAL fixed-step solver as real flight.
+   * Predicts exact trajectory using the IDENTICAL fixed-step solver and moving-target
+   * floating positions as real flight!
    * Returns { points: [{x,y}], hitEntity, futureRestId, bouncePoint, outcome, launch }
    */
   predictTrajectory(pullDx, pullDy) {
@@ -452,7 +566,12 @@ export class M1Simulation {
     if (!launch) return null;
 
     const cfg = this.baseConfig;
-    const targets = this._getFlightTargets(rest.id);
+    const rawTargets = this._getFlightTargets(rest.id);
+    const isFloating = this.motionMode !== 'calma' && !this.prefs.reducedMotion && this.driftScale > 0.001;
+    const targets = isFloating
+      ? rawTargets.map(t => ({ ...t, _orig: t }))
+      : rawTargets;
+
     const sim = {
       x: rest.x,
       y: rest.y,
@@ -467,8 +586,20 @@ export class M1Simulation {
     let hitEntity = null;
     let outcome = 'timeout';
     const dtSec = FIXED_STEP_MS / 1000;
+    let simDriftMs = this.driftClockMs;
 
     for (let step = 0; step < 600; step++) {
+      if (isFloating) {
+        simDriftMs += FIXED_STEP_MS * this.flightDriftRate;
+        const cSec = simDriftMs / 1000;
+        for (let i = 0; i < targets.length; i++) {
+          const t = targets[i];
+          const pos = this._computeFloatingPos(t._orig, cSec);
+          t.x = pos.x;
+          t.y = pos.y;
+        }
+      }
+
       const evts = this._stepFlightCore(sim, dtSec, targets, cfg.flightMs);
       if (step % 4 === 0) points.push({ x: sim.x, y: sim.y });
 
@@ -478,7 +609,7 @@ export class M1Simulation {
           bouncePoint = { x: ev.x, y: ev.y };
           points.push({ x: ev.x, y: ev.y });
         } else if (ev.kind === 'impact') {
-          hitEntity = ev.target;
+          hitEntity = ev.target._orig || ev.target;
           outcome = 'impact';
           points.push({ x: ev.x, y: ev.y });
           done = true;
@@ -1046,6 +1177,7 @@ export class M1Simulation {
     this.bouncesInCurrentChain = 0;
     this._lastGoalCountBeforeRun = this.goalsCompleted.filter(Boolean).length;
     this.state = 'ready';
+    this._updateFloatingPositions();
 
     this._emit('restore_complete', {
       entityCount: this.entities.length,
@@ -1073,6 +1205,15 @@ export class M1Simulation {
   _stepFixed(dtMs) {
     this.simTimeMs += dtMs;
     const cfg = this.baseConfig;
+
+    // Advance deterministic harmonic floating drift (slows gracefully during aim & flight!)
+    if (this.motionMode !== 'calma' && !this.prefs.reducedMotion && this.driftScale > 0.001) {
+      const driftRate = (this.state === 'aiming' || this.twoTapSelectedRest)
+        ? this.aimSlowMo
+        : (this.state === 'flight' ? this.flightDriftRate : 1.0);
+      this.driftClockMs += dtMs * driftRate;
+      this._updateFloatingPositions();
+    }
 
     // Track hold threshold feedback on active pointer
     if (this.pointer && !this.pointer.holdTriggered && !this.pointer.exceededSlop) {
